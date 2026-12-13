@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>ACR comparison dev.10</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+em, em em em, em em em em em {
+font-style: italic;
+}
+em em, em em em em {
+font-style: normal;
+}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+@media print {
+html {
+color-scheme: light only;
+}
+html, body, pre, code {
+background-color: transparent;
+}
+body, a, a:visited, blockquote {
+color: black;
+}
+pre, code {
+padding: 0;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+} </style>
+  <style type="text/css">:root { color-scheme: light dark; --fg: #1f2328; --bg: #fff; --line: #d0d7de; --head: #f6f8fa; --code: #eff1f3; }
+@media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --line: #30363d; --head: #161b22; --code: #1f242c; } }
+body { font: 16px/1.55 -apple-system, system-ui, sans-serif; color: var(--fg); background: var(--bg); max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+table { border-collapse: collapse; margin: 1rem 0; width: 100%; } th, td { border: 1px solid var(--line); padding: .35rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--head); } code { background: var(--code); padding: .1em .3em; border-radius: 4px; font-size: .9em; }
+h1, h2 { border-bottom: 1px solid var(--line); padding-bottom: .3rem; } a { color: #4493f8; }
+.scname { font-size: .85em; opacity: .75; white-space: nowrap; }
+</style>
+</head>
+<body>
+<p style="border:1px solid var(--line);background:var(--head);padding:.6rem .8rem;border-radius:6px"><strong>State on 2026-12-13.</strong> This reading is from 2026-12-11 on build 5.7.1-dev.10. Since then the fixes it names as not pushed or not merged are merged: <a href="https://github.com/cloudfoundry/stratos/pull/6285">#6285</a> (reflow, with the About fix) and <a href="https://github.com/cloudfoundry/stratos/pull/6287">#6287</a> (the <code>norm/fix/a11y-mobile</code> branch). A check of 5.7.1-dev.11 (the #6287 code) on 2026-12-13: reflow at 320 px clean on 115 pages; with an error message open, no focused control fully hidden (2.4.11); the unbind page states each result as text and announces &quot;N of M unbound.&quot; The last section (which forms a person walks) was added on 2026-12-13.</p>
+<h1 id="acr-redo-on-571-dev10-vs-the-2026-11-18-baseline-v560">ACR redo
+on 5.7.1-dev.10 vs the 2026-11-18 baseline (v5.6.0)</h1>
+<p>2026-12-11 18:11. Our evaluation follows the Trusted Tester test set;
+it is not a Trusted Tester result. Every level below is a proposal for a
+person to confirm. <code>acr.yaml</code> here is the tool&#39;s draft,
+unedited (all rows still end with &quot;Proposed by reader-path&quot;); nothing in
+it was taken as a person&#39;s row.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Build: norm-lab console 5.7.1-dev.10, 01fc59ff70 (develop with <a href="https://github.com/cloudfoundry/stratos/pull/6276" title="Stratos pull request #6276"><span>#6276</span></a>, <a href="https://github.com/cloudfoundry/stratos/pull/6277" title="Stratos pull request #6277"><span>#6277</span></a>, <a href="https://github.com/cloudfoundry/stratos/pull/6279" title="Stratos pull request #6279"><span>#6279</span></a>, <a href="https://github.com/cloudfoundry/stratos/pull/6284" title="Stratos pull request #6284"><span>#6284</span></a> merged, plus
+an early build of the reflow branch). Read before and after each run:
+same. Data counts same.</li>
+<li>Runs: <code>2026-12-11-lab-spacedev-dev10</code> and
+<code>2026-12-11-lab-orgmgr-dev10</code>, the 11-18 URL lists for each
+user (74 each), 64 pages read per user, 10 dropped (redirects),
+<code>--act</code> with the write guard, tool main 8a8e6eb (axe-core
+4.14.1). The first spacedev try stopped at page 11 on a 30 s page load
+and wrote nothing; the second ran clean. One page per run showed a
+loading sign.</li>
+<li>Scripts: <code>scripts/run-dev10.sh</code>,
+<code>scripts/run-dev10-spacedev.sh</code>.</li>
+<li><code>acr.yaml</code>: the draft over all 128 reads.
+<code>acr-levels.tsv</code>: its levels, same row order as the 11-18
+file. <code>acr-orgmgr.yaml</code>: the org manager run alone.</li>
+<li>Checked against: the final reflow build (PR <a href="https://github.com/cloudfoundry/stratos/pull/6285" title="Stratos pull request #6285"><span>#6285</span></a> plus the About
+fix), local, 10 of the flagged pages, and the week&#39;s tool reports
+(<code>drafts/2026-12-0[27]-report-*.md</code>).</li>
+</ul>
+<h2 id="levels-11-18--12-11-a-and-aa">Levels, 11-18 → 12-11 (A and
+AA)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>supports</th>
+<th>partially</th>
+<th>not-evaluated</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-18 (v5.6.0)</td>
+<td>18</td>
+<td>10</td>
+<td>28</td>
+</tr>
+<tr>
+<td>2026-12-11 (5.7.1-dev.10)</td>
+<td>21</td>
+<td>7</td>
+<td>28</td>
+</tr>
+</tbody>
+</table>
+<p>Moved up: <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html" title="Keyboard (Level A)"><span><span>2.1.1</span><span class="scname">
+Keyboard · A</span></span></a><span class="scname"> Keyboard ·
+A</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html" title="Target Size (Minimum) (Level AA)"><span><span>2.5.8</span><span class="scname"> Target Size (Minimum) · AA</span></span></a><span class="scname"> Target Size (Minimum) · AA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation.html" title="Consistent Navigation (Level AA)"><span><span>3.2.3</span><span class="scname"> Consistent Navigation · AA</span></span></a><span class="scname"> Consistent Navigation · AA</span></span> (partial →
+supports); <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html" title="Name, Role, Value (Level A)"><span><span>4.1.2</span><span class="scname"> Name, Role, Value · A</span></span></a><span class="scname"> Name, Role, Value · A</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html" title="Identify Input Purpose (Level AA)"><span><span>1.3.5</span><span class="scname"> Identify Input Purpose · AA</span></span></a><span class="scname"> Identify Input Purpose · AA</span></span> (not-evaluated
+→ supports). Moved to not-evaluated: <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/on-focus.html" title="On Focus (Level A)"><span><span>3.2.1</span><span class="scname">
+On Focus · A</span></span></a><span class="scname"> On Focus ·
+A</span></span> (4 pages with no result), <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html" title="Focus Not Obscured (Minimum) (Level AA)"><span><span>2.4.11</span><span class="scname"> Focus Not Obscured (Minimum) · AA</span></span></a><span class="scname"> Focus Not Obscured (Minimum) · AA</span></span> (68 open
+proposals from the new checks; was supports).</p>
+<h2 id="the-7-partial-rows-read">The 7 partial rows, read</h2>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What the tool found</th>
+<th>Read</th>
+<th>Proposal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html" title="Use of Color (Level A)"><span><span>1.4.1</span><span class="scname"> Use of Color · A</span></span></a><span class="scname">
+Use of Color · A</span></span></td>
+<td>&quot;Register it&quot; on the autoscale tab: link by colour only, 1.15:1</td>
+<td>Real (A)</td>
+<td>Fixed: underlined, on <code>norm/fix/a11y-mobile</code> (not
+pushed). Supports once merged</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html" title="Resize Text (Level AA)"><span><span>1.4.4</span><span class="scname"> Resize Text · AA</span></span></a><span class="scname">
+Resize Text · AA</span></span></td>
+<td><code>div.relative</code> cuts off content at 200 % on 17 list
+pages</td>
+<td>The list&#39;s table scroll box; it scrolls</td>
+<td>Supports, after a person looks at one list at 200 %</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html" title="Reflow (Level AA)"><span><span>1.4.10</span><span class="scname">
+Reflow · AA</span></span></a><span class="scname"> Reflow ·
+AA</span></span></td>
+<td>About: build values cut off; lists: the table scroll box</td>
+<td>About real; fixed (values wrap), commit on
+<code>norm/fix/a11y-reflow</code>, not yet in <a href="https://github.com/cloudfoundry/stratos/pull/6285" title="Stratos pull request #6285"><span>#6285</span></a>. Tables may
+scroll (<span><a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html" title="Reflow (Level AA)"><span><span>1.4.10</span><span class="scname">
+Reflow · AA</span></span></a><span class="scname"> Reflow ·
+AA</span></span> exception). The reflow check of 170 pages at 320 finds
+no loss on the final build</td>
+<td>Supports once <a href="https://github.com/cloudfoundry/stratos/pull/6285" title="Stratos pull request #6285"><span>#6285</span></a> and the About
+fix merge</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html" title="Non-text Contrast (Level AA)"><span><span>1.4.11</span><span class="scname"> Non-text Contrast · AA</span></span></a><span class="scname"> Non-text Contrast · AA</span></span></td>
+<td>Form text fields 1.0–1.2 : 1, select boxes 1.7–2.0 : 1</td>
+<td>Tool limit: it measures the bare input inside its wrapper. Measured
+from pixels: the field underline 4.76 : 1 light, 5.71 : 1 dark; select
+border 4.76 : 1 light</td>
+<td>Supports</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html" title="Text Spacing (Level AA)"><span><span>1.4.12</span><span class="scname"> Text Spacing · AA</span></span></a><span class="scname">
+Text Spacing · AA</span></span></td>
+<td>Same boxes as <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html" title="Resize Text (Level AA)"><span><span>1.4.4</span><span class="scname"> Resize Text · AA</span></span></a><span class="scname">
+Resize Text · AA</span></span>/<span><a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html" title="Reflow (Level AA)"><span><span>1.4.10</span><span class="scname">
+Reflow · AA</span></span></a><span class="scname"> Reflow ·
+AA</span></span> with text spacing</td>
+<td>The table scroll box; About fixed. The 12-11 spacing check found
+only small metadata text that spills, not cut</td>
+<td>Supports once the About fix merges</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html" title="Focus Visible (Level AA)"><span><span>2.4.7</span><span class="scname"> Focus Visible · AA</span></span></a><span class="scname"> Focus Visible · AA</span></span></td>
+<td>About: focus outline of the build links cut off by the value
+box</td>
+<td>Real (AA)</td>
+<td>Fixed with the About commit (values wrap, no overflow)</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html" title="Consistent Help (Level A)"><span><span>3.2.6</span><span class="scname"> Consistent Help · A</span></span></a><span class="scname"> Consistent Help · A</span></span></td>
+<td>A help link on most pages but not on Add Route and Invite User</td>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html" title="Consistent Help (Level A)"><span><span>3.2.6</span><span class="scname"> Consistent Help · A</span></span></a><span class="scname"> Consistent Help · A</span></span> asks that help, where
+it repeats, is in the same place; two full-page forms without the side
+menu are not a fail</td>
+<td>Supports</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-28-not-evaluated-aaa-rows-proposals-from-the-weeks-evidence">The
+28 not-evaluated A/AA rows: proposals from the week&#39;s evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Proposal</th>
+<th>Evidence / what a person still does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html" title="Audio-only and Video-only (Prerecorded) (Level A)"><span><span>1.2.1</span><span class="scname"> Audio-only and Video-only (Prerecorded) ·
+A</span></span></a><span class="scname"> Audio-only and Video-only
+(Prerecorded) · A</span></span>–<span><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-description-prerecorded.html" title="Audio Description (Prerecorded) (Level AA)"><span><span>1.2.5</span><span class="scname"> Audio Description (Prerecorded) ·
+AA</span></span></a><span class="scname"> Audio Description
+(Prerecorded) · AA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html" title="Audio Control (Level A)"><span><span>1.4.2</span><span class="scname"> Audio Control · A</span></span></a><span class="scname">
+Audio Control · A</span></span></td>
+<td>Not applicable</td>
+<td>No audio or video on 128 pages</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html" title="Meaningful Sequence (Level A)"><span><span>1.3.2</span><span class="scname"> Meaningful Sequence · A</span></span></a><span class="scname"> Meaningful Sequence · A</span></span></td>
+<td>Supports</td>
+<td>Tab walk order passes on 101 pages; 90 proposals to read</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/orientation.html" title="Orientation (Level AA)"><span><span>1.3.4</span><span class="scname"> Orientation · AA</span></span></a><span class="scname">
+Orientation · AA</span></span></td>
+<td>Supports</td>
+<td>Reflow checks at 320x640, 640x360 and 863x360 (phone on its side):
+no lock</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" title="Contrast (Minimum) (Level AA)"><span><span>1.4.3</span><span class="scname"> Contrast (Minimum) · AA</span></span></a><span class="scname"> Contrast (Minimum) · AA</span></span></td>
+<td>Supports</td>
+<td>axe 0 violations, light and dark, 170 local pages; every undecided
+text measured from pixels (lab and k8s, both modes): only the Helm
+release graph failed, fixed on <code>norm/fix/a11y-mobile</code></td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html" title="Images of Text (Level AA)"><span><span>1.4.5</span><span class="scname"> Images of Text · AA</span></span></a><span class="scname"> Images of Text · AA</span></span></td>
+<td>Supports</td>
+<td>No images of text found in the reports; person looks at the run-note
+images</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html" title="Content on Hover or Focus (Level AA)"><span><span>1.4.13</span><span class="scname"> Content on Hover or Focus · AA</span></span></a><span class="scname"> Content on Hover or Focus · AA</span></span></td>
+<td>Supports</td>
+<td>Hover checks pass on 124 pages; tooltips checked 12-10</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html" title="Timing Adjustable (Level A)"><span><span>2.2.1</span><span class="scname"> Timing Adjustable · A</span></span></a><span class="scname"> Timing Adjustable · A</span></span></td>
+<td>Supports</td>
+<td>No timed content; session timeout warns (person confirms)</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html" title="Pause, Stop, Hide (Level A)"><span><span>2.2.2</span><span class="scname"> Pause, Stop, Hide · A</span></span></a><span class="scname"> Pause, Stop, Hide · A</span></span></td>
+<td>Supports</td>
+<td>No moving content except log streams, which have pause/stop</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html" title="Three Flashes or Below Threshold (Level A)"><span><span>2.3.1</span><span class="scname"> Three Flashes or Below Threshold ·
+A</span></span></a><span class="scname"> Three Flashes or Below
+Threshold · A</span></span></td>
+<td>Supports</td>
+<td>Nothing flashes (person confirms)</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html" title="Focus Order (Level A)"><span><span>2.4.3</span><span class="scname"> Focus Order · A</span></span></a><span class="scname">
+Focus Order · A</span></span></td>
+<td>Supports</td>
+<td>Keyboard access plan rules 1–11 (<a href="https://github.com/cloudfoundry/stratos/pull/6257" title="Stratos pull request #6257"><span>#6257</span></a>, <a href="https://github.com/cloudfoundry/stratos/pull/6259" title="Stratos pull request #6259"><span>#6259</span></a>); 42 dialogs
+take and return focus at 320</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html" title="Link Purpose (In Context) (Level A)"><span><span>2.4.4</span><span class="scname"> Link Purpose (In Context) · A</span></span></a><span class="scname"> Link Purpose (In Context) · A</span></span></td>
+<td>Supports</td>
+<td>link-name passes on 128 pages; 64 proposals to read</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html" title="Multiple Ways (Level AA)"><span><span>2.4.5</span><span class="scname"> Multiple Ways · AA</span></span></a><span class="scname"> Multiple Ways · AA</span></span></td>
+<td>Supports</td>
+<td>Side menu plus breadcrumbs plus Home favourites and recent items;
+person confirms</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html" title="Headings and Labels (Level AA)"><span><span>2.4.6</span><span class="scname"> Headings and Labels · AA</span></span></a><span class="scname"> Headings and Labels · AA</span></span></td>
+<td>Supports</td>
+<td>Headings and labels fixed in <a href="https://github.com/cloudfoundry/stratos/pull/6276" title="Stratos pull request #6276"><span>#6276</span></a>/<a href="https://github.com/cloudfoundry/stratos/pull/6277" title="Stratos pull request #6277"><span>#6277</span></a>; 40
+proposals</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html" title="Focus Not Obscured (Minimum) (Level AA)"><span><span>2.4.11</span><span class="scname"> Focus Not Obscured (Minimum) · AA</span></span></a><span class="scname"> Focus Not Obscured (Minimum) · AA</span></span></td>
+<td>Supports once <code>norm/fix/a11y-mobile</code> merges</td>
+<td>Messages covered the focus at 320 and some 1280 pages; fixed
+(message moves)</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html" title="Pointer Cancellation (Level A)"><span><span>2.5.2</span><span class="scname"> Pointer Cancellation · A</span></span></a><span class="scname"> Pointer Cancellation · A</span></span></td>
+<td>Supports</td>
+<td>Down-event checks pass on 124 pages</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html" title="Language of Parts (Level AA)"><span><span>3.1.2</span><span class="scname"> Language of Parts · AA</span></span></a><span class="scname"> Language of Parts · AA</span></span></td>
+<td>Not applicable</td>
+<td>One language</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/on-focus.html" title="On Focus (Level A)"><span><span>3.2.1</span><span class="scname">
+On Focus · A</span></span></a><span class="scname"> On Focus ·
+A</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/on-input.html" title="On Input (Level A)"><span><span>3.2.2</span><span class="scname">
+On Input · A</span></span></a><span class="scname"> On Input ·
+A</span></span></td>
+<td>Supports</td>
+<td>Context-change checks pass where they ran; no failure on any
+page</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html" title="Error Identification (Level A)"><span><span>3.3.1</span><span class="scname"> Error Identification · A</span></span></a><span class="scname"> Error Identification · A</span></span></td>
+<td>Supports</td>
+<td>Field errors tied to the field (<a href="https://github.com/cloudfoundry/stratos/pull/6263" title="Stratos pull request #6263"><span>#6263</span></a>, <a href="https://github.com/cloudfoundry/stratos/pull/6264" title="Stratos pull request #6264"><span>#6264</span></a>); form errors
+in dialogs (<a href="https://github.com/cloudfoundry/stratos/pull/6284" title="Stratos pull request #6284"><span>#6284</span></a>)</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html" title="Error Suggestion (Level AA)"><span><span>3.3.3</span><span class="scname"> Error Suggestion · AA</span></span></a><span class="scname"> Error Suggestion · AA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html" title="Error Prevention (Legal, Financial, Data) (Level AA)"><span><span>3.3.4</span><span class="scname"> Error Prevention (Legal, Financial, Data) ·
+AA</span></span></a><span class="scname"> Error Prevention (Legal,
+Financial, Data) · AA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html" title="Redundant Entry (Level A)"><span><span>3.3.7</span><span class="scname"> Redundant Entry · A</span></span></a><span class="scname"> Redundant Entry · A</span></span></td>
+<td>Needs a person</td>
+<td>No automated check. Deletes ask to confirm; a person walks the
+forms</td>
+</tr>
+<tr>
+<td><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html" title="Status Messages (Level AA)"><span><span>4.1.3</span><span class="scname"> Status Messages · AA</span></span></a><span class="scname"> Status Messages · AA</span></span></td>
+<td>Supports once <code>norm/fix/a11y-mobile</code> merges</td>
+<td>Unbind result was not announced; fixed. 152 proposals to read</td>
+</tr>
+</tbody>
+</table>
+<p>If all of these hold, the 56 A/AA rows would be: supports 46, not
+applicable 7, needs a person 3 (<span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html" title="Error Suggestion (Level AA)"><span><span>3.3.3</span><span class="scname"> Error Suggestion · AA</span></span></a><span class="scname"> Error Suggestion · AA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html" title="Error Prevention (Legal, Financial, Data) (Level AA)"><span><span>3.3.4</span><span class="scname"> Error Prevention (Legal, Financial, Data) ·
+AA</span></span></a><span class="scname"> Error Prevention (Legal,
+Financial, Data) · AA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html" title="Redundant Entry (Level A)"><span><span>3.3.7</span><span class="scname"> Redundant Entry · A</span></span></a><span class="scname"> Redundant Entry · A</span></span>), partial 0 once <a href="https://github.com/cloudfoundry/stratos/pull/6285" title="Stratos pull request #6285"><span>#6285</span></a>, the About fix
+and <code>norm/fix/a11y-mobile</code> merge.</p>
+<h2 id="not-fixed-for-the-acr-remarks">Not fixed, for the ACR
+remarks</h2>
+<ul>
+<li><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html" title="Dragging Movements (Level AA)"><span><span>2.5.7</span><span class="scname"> Dragging Movements · AA</span></span></a><span class="scname"> Dragging Movements · AA</span></span>: a dialog moves
+only by dragging its title (moving is optional; the dialog fits the
+window without it).</li>
+<li>Safari on an iPhone not checked.</li>
+<li>AAA rows (<span><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html" title="Contrast (Enhanced) (Level AAA)"><span><span>1.4.6</span><span class="scname"> Contrast (Enhanced) · AAA</span></span></a><span class="scname"> Contrast (Enhanced) · AAA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html" title="Focus Appearance (Level AAA)"><span><span>2.4.13</span><span class="scname"> Focus Appearance · AAA</span></span></a><span class="scname"> Focus Appearance · AAA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html" title="Target Size (Enhanced) (Level AAA)"><span><span>2.5.5</span><span class="scname"> Target Size (Enhanced) · AAA</span></span></a><span class="scname"> Target Size (Enhanced) · AAA</span></span>) stay
+partial; AAA is a stretch goal.</li>
+</ul>
+<h2 id="added-2026-12-13-0351--which-forms-a-person-walks-333-334-337">Added
+2026-12-13 03:51 — which forms &quot;a person walks&quot; (<span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html" title="Error Suggestion (Level AA)"><span><span>3.3.3</span><span class="scname"> Error Suggestion · AA</span></span></a><span class="scname"> Error Suggestion · AA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html" title="Error Prevention (Legal, Financial, Data) (Level AA)"><span><span>3.3.4</span><span class="scname"> Error Prevention (Legal, Financial, Data) ·
+AA</span></span></a><span class="scname"> Error Prevention (Legal,
+Financial, Data) · AA</span></span>, <span><a href="https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html" title="Redundant Entry (Level A)"><span><span>3.3.7</span><span class="scname"> Redundant Entry · A</span></span></a><span class="scname"> Redundant Entry · A</span></span>)</h2>
+<p>The row above did not name the forms. This list comes from the
+templates with a form or a stepper in develop 5368322496
+(<code>cf-stratos-a11y</code>). Limits: dialog forms built without one
+(Add Variable, for one) may be missing, and which edits already confirm
+before saving is not yet checked: that is the person&#39;s walk.</p>
+<h3 id="337-redundant-entry-a-multi-step-processes"><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html" title="Redundant Entry (Level A)"><span><span>3.3.7</span><span class="scname"> Redundant Entry · A</span></span></a><span class="scname"> Redundant Entry · A</span></span> Redundant Entry (A):
+multi-step processes</h3>
+<p>Check: nothing typed in one step must be typed again in a later
+step.</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deploy application (source, options, overview)</td>
+<td>Applications › Deploy</td>
+</tr>
+<tr>
+<td>Create application</td>
+<td>Applications › Create</td>
+</tr>
+<tr>
+<td>Create service instance (service, plan, bind apps)</td>
+<td>Services › Create / Marketplace</td>
+</tr>
+<tr>
+<td>Add route (stepper)</td>
+<td>App › Routes › Add</td>
+</tr>
+<tr>
+<td>Manage users (user names, then roles)</td>
+<td>CF › Users</td>
+</tr>
+<tr>
+<td>Register endpoint, then connect</td>
+<td>Endpoints › Register</td>
+</tr>
+<tr>
+<td>Edit autoscaler policy (4 steps)</td>
+<td>App › Autoscale › Edit</td>
+</tr>
+<tr>
+<td>Helm install / upgrade release</td>
+<td>Helm › chart › Install; workload › Upgrade</td>
+</tr>
+<tr>
+<td>Setup wizards (local account, UAA)</td>
+<td>first run only</td>
+</tr>
+<tr>
+<td>Create API key</td>
+<td>user menu › API Keys</td>
+</tr>
+</tbody>
+</table>
+<h3 id="334-error-prevention-legal-financial-data-aa-submissions-that-change-or-delete-stored-data"><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html" title="Error Prevention (Legal, Financial, Data) (Level AA)"><span><span>3.3.4</span><span class="scname"> Error Prevention (Legal, Financial, Data) ·
+AA</span></span></a><span class="scname"> Error Prevention (Legal,
+Financial, Data) · AA</span></span> Error Prevention (Legal, Financial,
+Data) (AA): submissions that change or delete stored data</h3>
+<p>Check: each is reversible, checked, or confirmed before it is sent.
+Deletes ask to confirm (the row above). Left:</p>
+<ul>
+<li>Edits that save at once: edit org, space, quota, space quota,
+application, endpoint, profile.</li>
+<li>Changes with wider effect: scale instances (app Summary card), role
+changes in Manage users, endpoint restore (overwrites), unbind (has a
+confirm step), Helm upgrade.</li>
+</ul>
+<h3 id="333-error-suggestion-aa-every-form-where-typed-input-can-be-rejected"><span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html" title="Error Suggestion (Level AA)"><span><span>3.3.3</span><span class="scname"> Error Suggestion · AA</span></span></a><span class="scname"> Error Suggestion · AA</span></span> Error Suggestion
+(AA): every form where typed input can be rejected</h3>
+<p>Check: the error says how to fix it, where a fix is known.</p>
+<ul>
+<li>Names: org, space, app, route host and path, service instance.</li>
+<li>Numbers: quotas, instance counts, autoscaler thresholds and
+times.</li>
+<li>Addresses: endpoint URL, Git and Helm hub URLs.</li>
+<li>Text: invite email addresses, user names, Kubernetes auth (kube
+config, certificates, token), profile and password.</li>
+</ul>
+<p>The field-error fixes (<a href="https://github.com/cloudfoundry/stratos/pull/6263" title="Stratos pull request #6263"><span>#6263</span></a>, <a href="https://github.com/cloudfoundry/stratos/pull/6264" title="Stratos pull request #6264"><span>#6264</span></a>, <a href="https://github.com/cloudfoundry/stratos/pull/6284" title="Stratos pull request #6284"><span>#6284</span></a>) cover how an
+error is tied to its field (<span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html" title="Error Identification (Level A)"><span><span>3.3.1</span><span class="scname"> Error Identification · A</span></span></a><span class="scname"> Error Identification · A</span></span>), not whether it
+suggests a fix (<span><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html" title="Error Suggestion (Level AA)"><span><span>3.3.3</span><span class="scname"> Error Suggestion · AA</span></span></a><span class="scname"> Error Suggestion · AA</span></span>).</p>
+<h2>Reference: the WCAG 2.2 success criteria on this page</h2>
+<p>Numbers are WCAG 2.2 success criteria. The number links to the
+normative text (W3C Recommendation); “Understanding” is W3C’s
+informative explanation. Level A and AA are the goal; AAA is a stretch
+goal. #62xx numbers are Stratos pull requests.</p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Name</th>
+<th>Level</th>
+<th>Explanation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#audio-only-and-video-only-prerecorded">1.2.1</a></td>
+<td>Audio-only and Video-only (Prerecorded)</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html">Understanding
+1.2.1</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#audio-description-prerecorded">1.2.5</a></td>
+<td>Audio Description (Prerecorded)</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-description-prerecorded.html">Understanding
+1.2.5</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#meaningful-sequence">1.3.2</a></td>
+<td>Meaningful Sequence</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html">Understanding
+1.3.2</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#orientation">1.3.4</a></td>
+<td>Orientation</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/orientation.html">Understanding
+1.3.4</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#identify-input-purpose">1.3.5</a></td>
+<td>Identify Input Purpose</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html">Understanding
+1.3.5</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#use-of-color">1.4.1</a></td>
+<td>Use of Color</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html">Understanding
+1.4.1</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#audio-control">1.4.2</a></td>
+<td>Audio Control</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html">Understanding
+1.4.2</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">1.4.3</a></td>
+<td>Contrast (Minimum)</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">Understanding
+1.4.3</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#resize-text">1.4.4</a></td>
+<td>Resize Text</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html">Understanding
+1.4.4</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#images-of-text">1.4.5</a></td>
+<td>Images of Text</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html">Understanding
+1.4.5</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#contrast-enhanced">1.4.6</a></td>
+<td>Contrast (Enhanced)</td>
+<td>AAA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html">Understanding
+1.4.6</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#reflow">1.4.10</a></td>
+<td>Reflow</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html">Understanding
+1.4.10</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#non-text-contrast">1.4.11</a></td>
+<td>Non-text Contrast</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html">Understanding
+1.4.11</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#text-spacing">1.4.12</a></td>
+<td>Text Spacing</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html">Understanding
+1.4.12</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus">1.4.13</a></td>
+<td>Content on Hover or Focus</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html">Understanding
+1.4.13</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#keyboard">2.1.1</a></td>
+<td>Keyboard</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html">Understanding
+2.1.1</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#timing-adjustable">2.2.1</a></td>
+<td>Timing Adjustable</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html">Understanding
+2.2.1</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#pause-stop-hide">2.2.2</a></td>
+<td>Pause, Stop, Hide</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html">Understanding
+2.2.2</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#three-flashes-or-below-threshold">2.3.1</a></td>
+<td>Three Flashes or Below Threshold</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html">Understanding
+2.3.1</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#focus-order">2.4.3</a></td>
+<td>Focus Order</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html">Understanding
+2.4.3</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#link-purpose-in-context">2.4.4</a></td>
+<td>Link Purpose (In Context)</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html">Understanding
+2.4.4</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#multiple-ways">2.4.5</a></td>
+<td>Multiple Ways</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html">Understanding
+2.4.5</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#headings-and-labels">2.4.6</a></td>
+<td>Headings and Labels</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html">Understanding
+2.4.6</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#focus-visible">2.4.7</a></td>
+<td>Focus Visible</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html">Understanding
+2.4.7</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum">2.4.11</a></td>
+<td>Focus Not Obscured (Minimum)</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html">Understanding
+2.4.11</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#focus-appearance">2.4.13</a></td>
+<td>Focus Appearance</td>
+<td>AAA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html">Understanding
+2.4.13</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#pointer-cancellation">2.5.2</a></td>
+<td>Pointer Cancellation</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html">Understanding
+2.5.2</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#target-size-enhanced">2.5.5</a></td>
+<td>Target Size (Enhanced)</td>
+<td>AAA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html">Understanding
+2.5.5</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#dragging-movements">2.5.7</a></td>
+<td>Dragging Movements</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html">Understanding
+2.5.7</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#target-size-minimum">2.5.8</a></td>
+<td>Target Size (Minimum)</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">Understanding
+2.5.8</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#language-of-parts">3.1.2</a></td>
+<td>Language of Parts</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html">Understanding
+3.1.2</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#on-focus">3.2.1</a></td>
+<td>On Focus</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/on-focus.html">Understanding
+3.2.1</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#on-input">3.2.2</a></td>
+<td>On Input</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/on-input.html">Understanding
+3.2.2</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#consistent-navigation">3.2.3</a></td>
+<td>Consistent Navigation</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation.html">Understanding
+3.2.3</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#consistent-help">3.2.6</a></td>
+<td>Consistent Help</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html">Understanding
+3.2.6</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#error-identification">3.3.1</a></td>
+<td>Error Identification</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html">Understanding
+3.3.1</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#error-suggestion">3.3.3</a></td>
+<td>Error Suggestion</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html">Understanding
+3.3.3</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#error-prevention-legal-financial-data">3.3.4</a></td>
+<td>Error Prevention (Legal, Financial, Data)</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html">Understanding
+3.3.4</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#redundant-entry">3.3.7</a></td>
+<td>Redundant Entry</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html">Understanding
+3.3.7</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#name-role-value">4.1.2</a></td>
+<td>Name, Role, Value</td>
+<td>A</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html">Understanding
+4.1.2</a></td>
+</tr>
+<tr>
+<td><a href="https://www.w3.org/TR/WCAG22/#status-messages">4.1.3</a></td>
+<td>Status Messages</td>
+<td>AA</td>
+<td><a href="https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html">Understanding
+4.1.3</a></td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>
