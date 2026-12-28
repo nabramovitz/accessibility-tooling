@@ -134,6 +134,19 @@ const STATE = `((items) => {
     return null;
   };
   const under = kind === 'input' ? lineOf() : null;
+  // Or by the border of a box round it, that holds this field only and
+  // lies at most 16 px outside it at the left, the top and the bottom (a
+  // button in the box can lie at the right).
+  const boxOf = () => {
+    for (let x = e.parentElement, up = 0; x && x !== document.body && up < 3; x = x.parentElement, up++) {
+      const r = x.getBoundingClientRect();
+      if (x.querySelectorAll('input:not([type=hidden]), select, textarea').length !== 1 || b.x - r.left > 16 || b.y - r.top > 16 || r.bottom - b.y - b.h > 16) return null;
+      const c = getComputedStyle(x);
+      if (parseFloat(c.borderTopWidth) && parseFloat(c.borderBottomWidth) && parseFloat(c.borderLeftWidth)) return { x: r.left, y: r.top, w: r.width, h: r.height };
+    }
+    return null;
+  };
+  const around = kind === 'input' ? boxOf() : null;
   // Where the outline should be drawn, and what cuts it off: an edge of
   // the window, or an ancestor that scrolls or clips its content.
   const ow = parseFloat(cs.outlineWidth) || 0;
@@ -157,7 +170,7 @@ const STATE = `((items) => {
   // Corner radii in px; a percentage is of the shorter side.
   const rad = (v) => (v.split(' ')[0].endsWith('%') ? parseFloat(v) / 100 * Math.min(b.w, b.h) : parseFloat(v) || 0);
   const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(rad);
-  out.now = { ...b, text, kind, under, share, person, cut, radii, scroll: scroll(e) };
+  out.now = { ...b, text, kind, under, around, share, person, cut, radii, scroll: scroll(e) };
   return out;
 })`;
 
@@ -199,7 +212,7 @@ export function focusWatch(page, cdp, model, root, notes) {
   // 2.4.13 from both shots, and 1.4.11 from the shot without focus.
   const pixels = async (last, focused, unfocused) => {
     const name = nameOf(last.node);
-    const geom = { clip: last.clip, box: { x: last.box.x, y: last.box.y, w: last.box.w, h: last.box.h, radii: last.box.radii }, kind: last.box.kind, under: last.box.under };
+    const geom = { clip: last.clip, box: { x: last.box.x, y: last.box.y, w: last.box.w, h: last.box.h, radii: last.box.radii }, kind: last.box.kind, under: last.box.under, around: last.box.around };
     const cutGap = (px) => gap(last.node, `The focus outline is cut off by ${last.box.cut}: ${Math.round(px.strong / (px.scale * px.scale))} of ${Math.round(px.perimeter / (px.scale * px.scale))} px² show. Draw it inside the control (a negative outline-offset).`, '2.4.13', 'A focus indicator is at least a 2 px perimeter, at 3 : 1 against the unfocused look', 'AAA');
     const px = await measurePixels(page, focused, unfocused, geom);
     if (!px) { look.push(name); if (last.box.kind) edge.push(name); return; }
@@ -277,9 +290,11 @@ export function focusWatch(page, cdp, model, root, notes) {
         if (now.person) small.push(nameOf(node));
         else gap(node, `This control is ${w} × ${h} px; a target is at least ${TARGET} × ${TARGET} px.`, '2.5.5', 'A target is at least 44 by 44 px', 'AAA');
       }
-      const x = Math.max(0, now.x - PAD);
-      const y = Math.max(0, now.y - PAD);
-      const clip = { x, y, width: Math.min(state.vw, now.x + now.w + PAD) - x, height: Math.min(state.vh, Math.max(now.y + now.h, now.under ? now.under.y + now.under.h : 0) + PAD) - y };
+      // The shot holds what marks the field's edge too.
+      const parts = [now, now.under, now.around].filter(Boolean);
+      const x = Math.max(0, Math.min(...parts.map((r) => r.x)) - PAD);
+      const y = Math.max(0, Math.min(...parts.map((r) => r.y)) - PAD);
+      const clip = { x, y, width: Math.min(state.vw, Math.max(...parts.map((r) => r.x + r.w)) + PAD) - x, height: Math.min(state.vh, Math.max(...parts.map((r) => r.y + r.h)) + PAD) - y };
       const seen = now.w > 0 && now.h > 0 && clip.width > 0 && clip.height > 0;
       pending.push({ id: state.id, node, box: now, clip, shot: seen ? await shoot(clip) : null });
     },

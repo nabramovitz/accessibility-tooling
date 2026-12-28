@@ -263,7 +263,9 @@ At each Tab stop of the Tab walk, with focus put there by the Tab key:
   7 px outside it; the best line from 3 px outside to 3 px inside the
   edge counts, so a border, a fill or a shadow all serve. So does a line
   of another element under the field: at most 3 px high, about as wide as
-  the field, up to 16 px below it, in a box with no other field. An icon
+  the field, up to 16 px below it, in a box with no other field; and the
+  border of a box round the field, at most 16 px outside it, that holds no
+  other field. A line that is out of view is not read. An icon
   button or link also counts its strongest pixel against its own fill. Under
   2.5 : 1 is a gap (the same margin as above); 2.5 to 3 is for a
   person. A background that is not one colour (an image) or a side at
