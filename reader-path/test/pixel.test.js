@@ -62,6 +62,11 @@ test('1.4.11: a pale border, icon or icon-only link is a gap; a dark one passes;
   assert.deepEqual(m.checks['1.4.11'].pass, []);
 });
 
+test('1.4.11: a line under a field, drawn by another element, is its edge', async () => {
+  const m = await generate(fixture('focus/underline.html'));
+  assert.deepEqual(gapsOf(m, '1.4.11').sort(), ['Divider of the page', 'Line of the next field', 'Pale line']);
+});
+
 test('1.4.11: a page with no field and no icon button has no 1.4.11 check', async () => {
   const m = await generate(fixture('focus/target-pass.html'));
   assert.equal(m.checks['1.4.11'], undefined);
