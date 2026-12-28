@@ -69,6 +69,22 @@ test('a box that cuts off only empty space, no text: not a gap', async () => {
   assert.deepEqual(gaps(m, '1.4.10'), []);
 });
 
+test('a box round a scroll box: text that the person can scroll to is not cut off', async () => {
+  const m = await generate(fixture('views/box-scroll.html'));
+  for (const sc of VIEW_ROWS) assert.deepEqual(gaps(m, sc), [], sc);
+});
+
+test('a box that cuts off a scroll box itself is a gap', async () => {
+  const m = await generate(fixture('views/box-scroll-cut.html'));
+  assert.equal(gaps(m, '1.4.10').length, 1);
+  assert.match(gaps(m, '1.4.10')[0][1], /^This box \(div\) cuts off its content/);
+});
+
+test('the space after the last letter, and text for a screen reader only, are not clipped text', async () => {
+  const m = await generate(fixture('views/letter-space.html'));
+  for (const sc of VIEW_ROWS) assert.deepEqual(gaps(m, sc), [], sc);
+});
+
 test('text that overlaps other text only when it wraps: a gap in the zoom and narrow views', async () => {
   const m = await generate(fixture('views/overlap-zoom.html'));
   for (const sc of ['1.4.4', '1.4.10', '1.4.12']) {
