@@ -99,27 +99,29 @@ const PIXELS = `(async (f, u, g) => {
   const bw = w * s; const bh = h * s;
   // A side: a line of pixels along it at each offset from -3 CSS px
   // (outside) to +3 (inside); the background is 6 to 7 CSS px outside.
-  const at = (side, t, d) => {
-    const x = side === 'l' ? bx + d : side === 'r' ? bx + bw - d : t;
-    const y = side === 't' ? by + d : side === 'b' ? by + bh - d : t;
+  const at = (side, t, d, [X, Y, W, H]) => {
+    const x = side === 'l' ? X + d : side === 'r' ? X + W - d : t;
+    const y = side === 't' ? Y + d : side === 'b' ? Y + H - d : t;
     return [Math.round(x), Math.round(y)];
   };
   const ok = (x, y) => x >= 0 && y >= 0 && x < U.width && y < U.height;
-  const line = (side, d) => {
+  const line = (side, d, q) => {
     const horiz = side === 't' || side === 'b';
-    const from = (horiz ? bx : by) + 4 * s; const to = (horiz ? bx + bw : by + bh) - 4 * s;
+    const from = (horiz ? q[0] : q[1]) + 4 * s; const to = (horiz ? q[0] + q[2] : q[1] + q[3]) - 4 * s;
     const pts = [];
-    for (let t = from; t < to; t += Math.max(1, (to - from) / 200)) { const [x, y] = at(side, t, d); if (!ok(x, y)) return null; pts.push(px(x, y)); }
+    for (let t = from; t < to; t += Math.max(1, (to - from) / 200)) { const [x, y] = at(side, t, d, q); if (!ok(x, y)) return null; pts.push(px(x, y)); }
     return pts.length ? pts : null;
   };
-  for (const side of ['l', 't', 'r', 'b']) {
-    const bgs = [-6 * s, -7 * s].map((d) => line(side, d));
+  const boxes = [[bx, by, bw, bh]];
+  if (g.around) boxes.push([(g.around.x - g.clip.x) * s, (g.around.y - g.clip.y) * s, g.around.w * s, g.around.h * s]);
+  for (const q of boxes) for (const side of ['l', 't', 'r', 'b']) {
+    const bgs = [-6 * s, -7 * s].map((d) => line(side, d, q));
     if (bgs.some((p) => !p)) continue;
     const all = bgs.flat();
     if (spread(all) > 24) continue;
     const bg = lineColour(all);
     for (let d = -3 * s; d <= 3 * s; d += 1) {
-      const pts = line(side, d);
+      const pts = line(side, d, q);
       if (!pts) continue;
       const r = contrast(lineColour(pts), bg);
       if (out.edge === null || r > out.edge) out.edge = r;
@@ -139,7 +141,7 @@ const PIXELS = `(async (f, u, g) => {
         const r = contrast(lineColour(pts), lineColour(bg));
         if (out.edge === null || r > out.edge) out.edge = r;
       }
-    }
+    } else if (out.edge < ${NEED}) out.edge = null; // The line is out of view: not read.
   }
   if (g.kind === 'icon') {
     const x0 = Math.round(bx + 3 * s); const x1 = Math.round(bx + bw - 3 * s);

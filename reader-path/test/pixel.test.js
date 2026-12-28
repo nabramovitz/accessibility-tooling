@@ -67,6 +67,13 @@ test('1.4.11: a line under a field, drawn by another element, is its edge', asyn
   assert.deepEqual(gapsOf(m, '1.4.11').sort(), ['Divider of the page', 'Line of the next field', 'Pale line']);
 });
 
+test('1.4.11: the border of a box round one field is its edge; a line that is out of view is for a person', async () => {
+  const m = await generate(fixture('focus/wrapped-field.html'));
+  assert.deepEqual(gapsOf(m, '1.4.11'), ['Pale box']);
+  const note = m.notes.find((n) => n.startsWith('Non-text contrast for a person') && n.includes('Line out of view'));
+  assert.ok(note, m.notes.join(' | '));
+});
+
 test('1.4.11: a page with no field and no icon button has no 1.4.11 check', async () => {
   const m = await generate(fixture('focus/target-pass.html'));
   assert.equal(m.checks['1.4.11'], undefined);

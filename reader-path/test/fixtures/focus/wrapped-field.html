@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Wrapped fields</title>
+<style>body{font:16px sans-serif;background:#fff;margin:20px}input{border:0;outline:0;background:transparent;width:260px;height:24px;font:inherit}input:focus{outline:2px solid #00f}.box{display:flex;align-items:center;width:300px;padding:6px 10px;border:1px solid #64748b;border-radius:6px;margin:0 0 40px}.pale{border-color:#e2e8f0}.end{position:fixed;left:20px;top:calc(100vh - 26px);width:300px}.end i{display:block;height:1px;margin-top:4px;background:#64748b}</style></head>
+<body><main><h1>Wrapped fields</h1>
+<label class="box"><input aria-label="Dark box" value="Some text"></label>
+<label class="box pale"><input aria-label="Pale box" value="Some text"></label>
+<!-- The line of this field lies below the window: it cannot be read. -->
+<div class="end"><input aria-label="Line out of view"><i></i></div>
+</main></body></html>
