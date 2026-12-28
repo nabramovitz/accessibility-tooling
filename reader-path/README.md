@@ -178,7 +178,10 @@ cuts off its content" when the text is in its children (a container, such as a p
 area with `overflow: hidden`); the box is named, because the gap is on
 the nearest node of the tree, which can be the page. A container is a gap only when some of its
 text lies outside what it shows; one that cuts off only empty space (a
-padding, an empty block) is not. In the narrow view,
+padding, an empty block) is not. Text in a scroll box inside the
+container can be scrolled to, so there the scroll box itself must lie
+outside. The space that letter spacing adds after the last letter, and a
+box of 1 px (text for a screen reader only), do not count. In the narrow view,
 a document that scrolls sideways is a gap on the content that is wider
 than the window, unless that content is a table, a grid, preformatted
 text, an image, a canvas, an SVG or a video (then a person looks).

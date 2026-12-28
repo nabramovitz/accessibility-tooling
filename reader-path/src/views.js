@@ -143,7 +143,25 @@ const MEASURE = `((mark, base, scroll, clear) => {
   const cut = (v) => v === 'hidden' || v === 'clip';
   // A container (no text of its own) loses text only when some text inside
   // it lies outside what it shows: one that cuts off empty space loses
-  // nothing. A box with text of its own is measured by its overflow alone.
+  // nothing. Text in a scroll box inside it can be scrolled to: then the
+  // scroll box is what must lie inside. A box with text of its own is
+  // measured by its overflow alone.
+  // A box of 1 px holds text for a screen reader only.
+  const tiny = (e) => { for (; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).display !== 'inline' && e.clientWidth <= 1 && e.clientHeight <= 1 && cut(getComputedStyle(e).overflowX)) return true; return false; };
+  const scrollerIn = (t, e) => {
+    let out = null;
+    // An absolute box is not moved by a scroll box that does not position it.
+    let skip = false;
+    for (let p = t.parentElement; p && p !== e; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      const scrolls = (/auto|scroll/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 1) || (/auto|scroll/.test(cs.overflowX) && p.scrollWidth > p.clientWidth + 1);
+      if (skip && cs.position !== 'static') skip = false;
+      if (scrolls && !skip) out = p;
+      if (cs.position === 'absolute') skip = true;
+      if (cs.position === 'fixed') return null;
+    }
+    return out;
+  };
   const hidesText = (e) => {
     const r = e.getBoundingClientRect();
     const left = r.left + e.clientLeft, top = r.top + e.clientTop;
@@ -151,9 +169,10 @@ const MEASURE = `((mark, base, scroll, clear) => {
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     for (let t; (t = w.nextNode());) {
-      if (!t.data.trim()) continue;
+      if (!t.data.trim() || tiny(t.parentElement)) continue;
       range.selectNodeContents(t);
-      for (const q of range.getClientRects()) {
+      const scroller = scrollerIn(t, e);
+      for (const q of scroller ? [scroller.getBoundingClientRect()] : range.getClientRects()) {
         if (q.width && q.height && (q.right > right + 1 || q.bottom > bottom + 1 || q.left < left - 1 || q.top < top - 1)) return true;
       }
     }
@@ -164,7 +183,10 @@ const MEASURE = `((mark, base, scroll, clear) => {
   for (const e of document.body.querySelectorAll('*')) {
     const cs = getComputedStyle(e);
     if (!shown(e, cs) || !e.textContent.trim()) continue;
-    if (((cut(cs.overflowX) && e.scrollWidth > e.clientWidth + 1) || (cut(cs.overflowY) && e.scrollHeight > e.clientHeight + 1)) && (own(e) || hidesText(e))) clipped.push(e);
+    if (tiny(e)) continue;
+    // Letter spacing is added after the last letter too: no ink is lost there.
+    const after = Math.max(0, parseFloat(cs.letterSpacing) || 0);
+    if (((cut(cs.overflowX) && e.scrollWidth > e.clientWidth + 1 + after) || (cut(cs.overflowY) && e.scrollHeight > e.clientHeight + 1)) && (own(e) || hidesText(e))) clipped.push(e);
   }
   if (base) {
     window[KEY] = new WeakSet(clipped);
