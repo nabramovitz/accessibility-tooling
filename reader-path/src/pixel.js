@@ -125,6 +125,22 @@ const PIXELS = `(async (f, u, g) => {
       if (out.edge === null || r > out.edge) out.edge = r;
     }
   }
+  // A line under the field, drawn by another element, against the pixels
+  // 3 to 4 CSS px below it.
+  if (g.under) {
+    const row = (y) => { const pts = []; const from = bx + 4 * s; const to = bx + bw - 4 * s;
+      for (let x = from; x < to; x += Math.max(1, (to - from) / 200)) { const p = [Math.round(x), Math.round(y)]; if (!ok(p[0], p[1])) return null; pts.push(px(p[0], p[1])); }
+      return pts.length ? pts : null; };
+    const top = (g.under.y - g.clip.y) * s; const end = top + g.under.h * s;
+    const bg = row(end + 3 * s);
+    if (bg && spread(bg) <= 24) {
+      for (let y = Math.floor(top); y < Math.ceil(end); y++) {
+        const pts = row(y); if (!pts) continue;
+        const r = contrast(lineColour(pts), lineColour(bg));
+        if (out.edge === null || r > out.edge) out.edge = r;
+      }
+    }
+  }
   if (g.kind === 'icon') {
     const x0 = Math.round(bx + 3 * s); const x1 = Math.round(bx + bw - 3 * s);
     const y0 = Math.round(by + 3 * s); const y1 = Math.round(by + bh - 3 * s);

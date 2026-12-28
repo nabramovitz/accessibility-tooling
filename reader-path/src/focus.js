@@ -116,6 +116,24 @@ const STATE = `((items) => {
   const person = inline || native || !!(e.labels && e.labels.length);
   const icon = (e.tagName === 'BUTTON' || e.tagName === 'A' || /^(button|link)$/.test(e.getAttribute('role') || '')) && !e.innerText.trim();
   const kind = (e.tagName === 'INPUT' && text && !e.isContentEditable) || e.tagName === 'TEXTAREA' || e.tagName === 'SELECT' ? 'input' : icon ? 'icon' : '';
+  // A field with no border can be marked by a line of another element under
+  // it: at most 3 px high, about as wide as the field, up to 16 px below
+  // it, and at most 4 boxes up, in one that holds no other field.
+  const lineOf = () => {
+    const FIELDS = 'input:not([type=hidden]), select, textarea';
+    let home = e.parentElement;
+    for (let up = 0; up < 3 && home && home.parentElement && home.parentElement !== document.body && home.parentElement.querySelectorAll(FIELDS).length === 1; up++) home = home.parentElement;
+    if (!home || home.querySelectorAll(FIELDS).length !== 1) return null;
+    for (const x of home.querySelectorAll('*')) {
+      const r = x.getBoundingClientRect();
+      if (x.contains(e) || r.height < 0.5 || r.height > 3 || r.width > b.w * 2 || r.left > b.x + b.w * 0.05 || r.right < b.x + b.w * 0.95) continue;
+      if (r.top < b.y + b.h - 3 || r.top > b.y + b.h + 16) continue;
+      if (/^(rgba\\(.*, 0\\)|transparent)$/.test(getComputedStyle(x).backgroundColor)) continue;
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    }
+    return null;
+  };
+  const under = kind === 'input' ? lineOf() : null;
   // Where the outline should be drawn, and what cuts it off: an edge of
   // the window, or an ancestor that scrolls or clips its content.
   const ow = parseFloat(cs.outlineWidth) || 0;
@@ -139,7 +157,7 @@ const STATE = `((items) => {
   // Corner radii in px; a percentage is of the shorter side.
   const rad = (v) => (v.split(' ')[0].endsWith('%') ? parseFloat(v) / 100 * Math.min(b.w, b.h) : parseFloat(v) || 0);
   const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(rad);
-  out.now = { ...b, text, kind, share, person, cut, radii, scroll: scroll(e) };
+  out.now = { ...b, text, kind, under, share, person, cut, radii, scroll: scroll(e) };
   return out;
 })`;
 
@@ -181,7 +199,7 @@ export function focusWatch(page, cdp, model, root, notes) {
   // 2.4.13 from both shots, and 1.4.11 from the shot without focus.
   const pixels = async (last, focused, unfocused) => {
     const name = nameOf(last.node);
-    const geom = { clip: last.clip, box: { x: last.box.x, y: last.box.y, w: last.box.w, h: last.box.h, radii: last.box.radii }, kind: last.box.kind };
+    const geom = { clip: last.clip, box: { x: last.box.x, y: last.box.y, w: last.box.w, h: last.box.h, radii: last.box.radii }, kind: last.box.kind, under: last.box.under };
     const cutGap = (px) => gap(last.node, `The focus outline is cut off by ${last.box.cut}: ${Math.round(px.strong / (px.scale * px.scale))} of ${Math.round(px.perimeter / (px.scale * px.scale))} px² show. Draw it inside the control (a negative outline-offset).`, '2.4.13', 'A focus indicator is at least a 2 px perimeter, at 3 : 1 against the unfocused look', 'AAA');
     const px = await measurePixels(page, focused, unfocused, geom);
     if (!px) { look.push(name); if (last.box.kind) edge.push(name); return; }
@@ -261,7 +279,7 @@ export function focusWatch(page, cdp, model, root, notes) {
       }
       const x = Math.max(0, now.x - PAD);
       const y = Math.max(0, now.y - PAD);
-      const clip = { x, y, width: Math.min(state.vw, now.x + now.w + PAD) - x, height: Math.min(state.vh, now.y + now.h + PAD) - y };
+      const clip = { x, y, width: Math.min(state.vw, now.x + now.w + PAD) - x, height: Math.min(state.vh, Math.max(now.y + now.h, now.under ? now.under.y + now.under.h : 0) + PAD) - y };
       const seen = now.w > 0 && now.h > 0 && clip.width > 0 && clip.height > 0;
       pending.push({ id: state.id, node, box: now, clip, shot: seen ? await shoot(clip) : null });
     },
