@@ -48,6 +48,19 @@ test('a focused control under a fixed bar: all of it is 2.4.11, a part is 2.4.12
   assert.match(half.gaps.find((g) => g[1] === '2.4.12')[0], /50 % of it shows/);
 });
 
+// Forwards, the browser scrolls to the bottom edge of the area, clear of the
+// header. Backwards, a row can stop under it. The second table leaves room
+// for its header (scroll-margin-top).
+test('a control under a sticky table header when the person goes back with Shift+Tab', async () => {
+  const m = await generate(fixture('focus/obscured-back.html'));
+  const hidden = gapsOf(m, '2.4.11');
+  assert.ok(hidden.length, 'no control was found under the header');
+  assert.ok(hidden.every((n) => /^Plain /.test(n)), hidden.join(', '));
+  assert.ok(m.checks['2.4.11'].fail.includes('focus-obscured'));
+  const say = flat(m).find((n) => n.name === hidden[0] && n.gaps?.length).gaps.find((g) => g[1] === '2.4.11')[0];
+  assert.match(say, /Shift\+Tab.*thead.*0 % of it shows/);
+});
+
 // The centre and the four corners covered, most of the control showing:
 // not entirely hidden, so 2.4.12 only.
 test('a bar across the middle of a control: a part is hidden, 2.4.12 only', async () => {
