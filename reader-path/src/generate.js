@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { views } from './views.js';
-import { focusWatch } from './focus.js';
+import { focusWatch, MAX_STOPS } from './focus.js';
 import { lists } from './lists.js';
 import { textLinks } from './text-links.js';
 import { textHeadings } from './text-headings.js';
@@ -303,6 +303,28 @@ async function tabWalk(page, cdp, nearestKept, root, notes, model, focus) {
   return 'review';
 }
 
+// From where the Tab walk ended, presses Shift+Tab back to the start: what
+// covers each stop then. As many stops as the focus measures take.
+async function backWalk(page, cdp, nearestKept, root, notes, focus) {
+  const seen = new Set();
+  let prev = null;
+  for (let i = 0; i <= MAX_STOPS; i++) {
+    await page.keyboard.press('Shift+Tab');
+    const { result } = await cdp.send('Runtime.evaluate', { expression: ACTIVE, objectGroup: 'tab' });
+    if (!result.objectId) return;
+    const { node } = await cdp.send('DOM.describeNode', { objectId: result.objectId });
+    const id = node.backendNodeId;
+    if (node.nodeName === 'IFRAME' && id === prev) continue; // inside the frame
+    prev = id;
+    // The body: the end of the page before the first stop, or its start.
+    if (node.nodeName === 'BODY') { if (seen.size) return; continue; }
+    if (seen.has(id)) return;
+    seen.add(id);
+    await focus.back(nearestKept(id) ?? root);
+  }
+  notes.push(`Shift+Tab walk stopped after ${MAX_STOPS} Tab stops; what covers the rest not measured`);
+}
+
 // A url without its query, fragment, user name and password: these can
 // hold sign-in tokens.
 export function bare(u) {
@@ -434,7 +456,8 @@ export async function generate(url, opts = {}) {
     const focus = opts.views !== false ? focusWatch(page, cdp, model, root, notes) : undefined;
     const walked = await tabWalk(page, cdp, nearestKept, root, notes, model, focus);
     addCheck(model.checks, '2.1.2', walked, 'tab-walk');
-    await focus?.finish(walked);
+    // Not after a trap: Shift+Tab may not get out of it either.
+    await focus?.finish(walked, walked === 'fail' ? null : () => backWalk(page, cdp, nearestKept, root, notes, focus));
     if (opts.views !== false) await lists(cdp, model, notes);
     if (opts.views !== false) await views(page, cdp, idleTime, opts, nearestKept, root, model, notes);
     textLinks(model, root);

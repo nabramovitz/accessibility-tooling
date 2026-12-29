@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Focus obscured backwards</title>
+<style>body{font:16px sans-serif;margin:0} .area{height:240px;width:300px;overflow:auto;margin:20px} table{border-collapse:collapse} td{padding:0}
+thead{position:sticky;top:0;background:#ddd} th{height:44px;padding:0} button{display:block;width:120px;height:30px}
+#kept button{scroll-margin-top:44px}</style></head>
+<body><main><h1>Focus obscured backwards</h1>
+<div class="area"><table><caption>Plain</caption><thead><tr><th>Plain</th></tr></thead><tbody id="plain"></tbody></table></div>
+<div class="area"><table><caption>Kept</caption><thead><tr><th>Kept</th></tr></thead><tbody id="kept"></tbody></table></div>
+</main><script>
+for (const [id, name] of [['plain', 'Plain'], ['kept', 'Kept']]) for (let i = 1; i <= 20; i++) document.getElementById(id).insertRow().insertCell().innerHTML = `<button>${name} ${i}</button>`;
+</script></body></html>

@@ -2,13 +2,14 @@
 // there by the Tab key:
 // - 2.4.7: a shot of the stop's box with focus and one after focus has
 //   moved on. The same bytes mean that no pixel changed.
-// - 2.4.11 / 2.4.12: the share of the box under something fixed or sticky.
+// - 2.4.11 / 2.4.12: the share of the box under something fixed or sticky,
+//   there by Tab, and again there by Shift+Tab.
 // - 2.5.5: is the box 44 x 44 px or more.
 // - 2.4.13 and 1.4.11: pixel measures on the same two shots (pixel.js).
 import { addCheck } from './axe.js';
 import { measurePixels, judgeAppearance, judgeBoundary, NEED } from './pixel.js';
 
-const MAX_STOPS = 150;
+export const MAX_STOPS = 150;
 const GRID = 200;
 const PAD = 8;
 const TARGET = 44;
@@ -45,6 +46,12 @@ export const SHARE = `((e, over) => {
   }
   return { n, hid, by };
 })`;
+
+// For a focused element, the function that finds the fixed or sticky
+// element a point belongs to; null for one that holds the focused element.
+const STAYS = `((e) => (h) => { for (let p = h; p && p !== document.documentElement; p = p.parentElement || (p.getRootNode().host ?? null)) {
+    if (p === e || p.contains(e)) return null;
+    if (/^(fixed|sticky)$/.test(getComputedStyle(p).position)) return p; } return null; })`;
 
 // The share that shows, in whole percent: 0 only when all of it is hidden,
 // 100 only when none of it is.
@@ -104,10 +111,7 @@ const STATE = `((items) => {
   const b = box(e);
   const text = e.isContentEditable || e.tagName === 'TEXTAREA'
     || (e.tagName === 'INPUT' && !/^(button|checkbox|radio|submit|reset|image|range|color|file)$/.test(e.type));
-  const stays = (h) => { for (let p = h; p && p !== document.documentElement; p = p.parentElement || (p.getRootNode().host ?? null)) {
-    if (p === e || p.contains(e)) return null;
-    if (/^(fixed|sticky)$/.test(getComputedStyle(p).position)) return p; } return null; };
-  const share = ${SHARE}(e, stays);
+  const share = ${SHARE}(e, ${STAYS}(e));
   const cs = getComputedStyle(e);
   let block = e.parentElement;
   while (block && getComputedStyle(block).display.startsWith('inline')) block = block.parentElement;
@@ -174,6 +178,12 @@ const STATE = `((items) => {
   return out;
 })`;
 
+// What covers the focused element, for the walk backwards: SHARE, or null.
+const COVER = `(() => { let e = document.activeElement;
+  while (e && e.shadowRoot && e.shadowRoot.activeElement) e = e.shadowRoot.activeElement;
+  if (!e || e === document.body || e.tagName === 'IFRAME') return null;
+  return ${SHARE}(e, ${STAYS}(e)); })()`;
+
 const CLEAR = `(() => { delete window.__readerPathFocus; })()`;
 
 const meet = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -207,6 +217,14 @@ export function focusWatch(page, cdp, model, root, notes) {
     (node.gaps ||= []).push([why, sc, goal]);
     (model.levels ||= {})[sc] = level;
     fails[sc]++;
+  };
+  const covered = (node, share, when) => {
+    if (!share?.hid) return;
+    const pct = shows(share);
+    const said = `under other content (${share.by}): ${pct} % of it shows.`;
+    const has = (sc) => (node.gaps || []).some((g) => g[1] === sc);
+    if (!pct && !has('2.4.11')) gap(node, `${when}, this control is ${said}`, '2.4.11', 'A control with focus is not fully hidden', 'AA');
+    if (!has('2.4.12')) gap(node, `${when}, a part of this control is ${said}`, '2.4.12', 'No part of a control with focus is hidden', 'AAA');
   };
   const nameOf = stopName;
   // 2.4.13 from both shots, and 1.4.11 from the shot without focus.
@@ -278,12 +296,7 @@ export function focusWatch(page, cdp, model, root, notes) {
         return;
       }
       stops++;
-      if (now.share?.hid) {
-        const pct = shows(now.share);
-        const said = `under other content (${now.share.by}): ${pct} % of it shows.`;
-        if (!pct) gap(node, `With focus, this control is ${said}`, '2.4.11', 'A control with focus is not fully hidden', 'AA');
-        gap(node, `With focus, a part of this control is ${said}`, '2.4.12', 'No part of a control with focus is hidden', 'AAA');
-      }
+      covered(node, now.share, 'With focus');
       const [w, h] = [Math.round(now.w), Math.round(now.h)];
       if (!w || !h) small.push(nameOf(node));
       else if (w < TARGET || h < TARGET) {
@@ -299,12 +312,21 @@ export function focusWatch(page, cdp, model, root, notes) {
       pending.push({ id: state.id, node, box: now, clip, shot: seen ? await shoot(clip) : null });
     },
 
-    async finish(walk) {
+    // One stop of the walk backwards: only what covers it. A sticky row at
+    // the top covers a control that the browser scrolls to from below.
+    async back(node) {
+      const { result } = await cdp.send('Runtime.evaluate', { expression: COVER, returnByValue: true });
+      covered(node, result.value, 'With focus from Shift+Tab');
+    },
+
+    // `backwards`: walks the page with Shift+Tab, once the shots are taken.
+    async finish(walk, backwards) {
       // Focus is off the last stops now, unless the walk stopped on one
       // (a trap, the 500 limit): those stay uncompared.
       await this.after();
       for (const last of pending) uncompared.push(nameOf(last.node));
       pending = [];
+      if (stops) await backwards?.();
       await cdp.send('Runtime.evaluate', { expression: CLEAR });
       if (uncompared.length) notes.push(`Focus not compared at ${uncompared.length} Tab stop(s): ${uncompared.slice(0, 10).join(', ')}${uncompared.length > 10 ? ', ...' : ''}`);
       if (small.length) notes.push(`Target size for a person at ${small.length} Tab stop(s): ${small.slice(0, 10).join(', ')}${small.length > 10 ? ', ...' : ''}`);
