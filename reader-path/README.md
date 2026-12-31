@@ -96,6 +96,12 @@ Windows path such as `C:\pages\page.html`.
   `/api/*/search`. Give the option once for each path. Name only paths
   that read: the tool cannot know that, and a path that writes is then
   not guarded. `run.json` lists them as `allowPost`.
+- `--not-page <text>`: a page that shows this text is not the page asked
+  for, for example the message of a lost connection. Give the option once
+  for each text. An answer of 400 or more, a sign-in page in place of
+  another page, and a heading that says only `404` or `Page not found`
+  count without it. The page command reads such a page and says so in a
+  run note; `crawl` leaves it out (see "Crawl").
 - `--trace`: write one line to stderr as each part of the read ends,
   with the UTC time first: `loaded <final url>`, `checks done <s>`, and
   with `--act` one `act <part> <s>` line for each action part (the parts
@@ -392,6 +398,12 @@ With `--trace` the crawl writes `build <answer>` (with `--version-url`),
 page lines above after `page <i>/<n>`, and `page <i>/<n> done <s>` (or
 `dropped: lands on <url>`). With `--jobs` above 1 the lines of pages
 read at the same time mix; the `page <i>/<n>` names them apart.
+
+A page that is not the page asked for (see `--not-page`) is not read past
+its load and has no folder. `run.json` lists it under `wrong` with the
+reason, and the command prints the list and exits with an error. After
+three in a row the run stops; `notRead` lists the pages left. The other
+pages are written, but look at the cause before you use them.
 
 Then `bun cli.js acr <dir>/pages/*/model.json --out <file.yaml>`
 writes the report for the run.
