@@ -1,13 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generate } from '../src/generate.js';
+import { crawl, shape } from '../src/crawl.js';
 
 const run = promisify(execFile);
 const CLI = fileURLToPath(new URL('../cli.js', import.meta.url));
+const out = () => join(mkdtempSync(join(tmpdir(), 'reader-path-')), 'run');
 const quick = { views: false, idle: 100 };
 
 // A console: /list shows another view for each `view`, /gone says that the
@@ -48,3 +53,38 @@ test('--allow-post needs --act, and a path', async () => {
   await assert.rejects(run('node', [CLI, 'http://localhost:9/', '--allow-post', '/api/find']), /--allow-post needs --act/);
   await assert.rejects(run('node', [CLI, 'http://localhost:9/', '--act', '--allow-post', 'api/find']), /--allow-post takes a path that starts with \//);
 });
+
+test('shape keeps a query, with ids collapsed and safe as a folder name', () => {
+  assert.equal(shape('/list', '/', '?view=package'), 'list_view=package');
+  assert.equal(shape('/list', '/', '?users=97f53674-bfea-4560-aca0-396f72b65552&b=..%2Fx y'), 'list_users=id_b=..-x-y');
+  assert.equal(shape('/', '/', '?view=cve'), 'root_view=cve');
+  assert.equal(shape('/list', '/', ''), 'list');
+});
+
+test('--urls: an address with a query is its own page, beside the one without', withSite(async (s) => {
+  const dir = out();
+  const { run: r } = await crawl(undefined, { ...quick, out: dir, urls: [`${s.url}/list`, `${s.url}/list?view=cve`, `${s.url}/list?view=package`] });
+  assert.deepEqual(r.pages.map((p) => p.shape), ['list', 'list_view=cve', 'list_view=package']);
+  assert.deepEqual(r.dropped, []);
+  const m = JSON.parse(readFileSync(join(dir, 'pages', 'list_view=package', 'model.json'), 'utf8'));
+  assert.ok(JSON.stringify(m.root).includes('/list package'));
+  assert.equal(m.finalUrl, `${s.url}/list?view=package`);
+}));
+
+test('--urls: only the query that was asked for is kept', withSite(async (s) => {
+  const { run: r } = await crawl(undefined, { ...quick, out: out(), urls: [`${s.url}/add-token?view=cve`] });
+  assert.equal(r.pages[0].finalUrl, `${s.url}/list?view=cve`);
+  assert.ok(!JSON.stringify(r).includes('secret'));
+}));
+
+test('--urls: a page that takes its query out of the address is read all the same', withSite(async (s) => {
+  const { run: r } = await crawl(undefined, { ...quick, out: out(), urls: [`${s.url}/strip`, `${s.url}/strip?view=cve`] });
+  assert.deepEqual(r.pages.map((p) => p.shape), ['strip', 'strip_view=cve']);
+}));
+
+test('--urls: two addresses of one shape get a folder each', withSite(async (s) => {
+  const dir = out();
+  const { run: r } = await crawl(`${s.url}/`, { ...quick, out: dir, urls: [`${s.url}/item/1`, `${s.url}/item/2`] });
+  assert.deepEqual(r.pages.map((p) => p.shape), ['item_id', 'item_id_2']);
+  assert.ok(existsSync(join(dir, 'pages', 'item_id_2', 'model.json')));
+}));

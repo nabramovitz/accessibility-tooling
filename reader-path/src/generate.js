@@ -340,6 +340,25 @@ export function bare(u) {
   }
 }
 
+// The address of a page that was asked for by name: with its query, which
+// can choose what the page shows, and without its fragment, user name and
+// password.
+export function address(u) {
+  try { return bare(u) + new URL(u).search; } catch { return bare(u); }
+}
+
+// Where a page asked for as `url` landed. Of the query, only the parts
+// that were asked for are kept: a redirect can add a token. A page that
+// takes its whole query out of the address is still the page asked for.
+export function landing(finalUrl, url) {
+  const asked = new URL(url);
+  if (!asked.search) return bare(finalUrl);
+  const at = new URL(finalUrl);
+  const kept = [...at.searchParams].filter(([name]) => asked.searchParams.has(name));
+  if (!kept.length) return at.pathname === asked.pathname ? address(url) : bare(finalUrl);
+  return `${bare(finalUrl)}?${new URLSearchParams(kept)}`;
+}
+
 // The url for a command line argument: a url as it is, else a file path
 // as a file: url. A scheme has two characters or more, so a Windows path
 // such as C:\page.html is a path.
@@ -431,13 +450,12 @@ export async function generate(url, opts = {}) {
     const idleTime = watchRequests(page);
     const response = await page.goto(url, { waitUntil: 'load' });
     await ready(page, idleTime, opts, notes);
-    // Without query and fragment: a redirect can carry a sign-in token.
-    const finalUrl = bare(page.url());
-    if (finalUrl !== bare(url)) notes.push(`Page moved to ${finalUrl}`);
+    const finalUrl = landing(page.url(), url);
+    if (finalUrl !== address(url)) notes.push(`Page moved to ${finalUrl}`);
     opts.trace?.(`loaded ${finalUrl}`);
     const checksAt = Date.now();
     // opts.skip (from crawl): the page landed on one the run reads already.
-    if (opts.skip?.(finalUrl, bare(url))) return { url, finalUrl, skipped: true, notes };
+    if (opts.skip?.(finalUrl, address(url))) return { url, finalUrl, skipped: true, notes };
     const cdp = await context.newCDPSession(page);
 
     const { root: domRoot } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
