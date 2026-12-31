@@ -893,6 +893,31 @@ test('2.1.1: a combobox whose option Enter does not choose: a proposal', async (
   assert.match(m.proposals.find((x) => x.rule === 'walk-combobox-keys').say, /Enter.*"Banana"/);
 });
 
+// Several choices: Enter marks the option and the list stays open; the
+// field does not show the choice.
+const MULTI = (enter) => `<input id=cb role=combobox aria-expanded=false aria-controls=lb aria-label=Fruit>
+<ul id=lb role=listbox aria-multiselectable=true hidden><li role=option id=o1 aria-selected=false>Apple</li><li role=option id=o2 aria-selected=false>Banana</li></ul>
+<script>let act = -1; const opts = [...lb.children];
+const show = (on) => { lb.hidden = !on; cb.setAttribute('aria-expanded', on); };
+cb.onkeydown = (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); show(true); act = Math.min(act + 1, 1); cb.setAttribute('aria-activedescendant', opts[act].id); }
+  if (e.key === 'Enter' && !lb.hidden) { ${enter} }
+};</script>`;
+const MARK = "opts[act].setAttribute('aria-selected', opts[act].getAttribute('aria-selected') !== 'true');";
+
+for (const [what, enter] of [['stays open', MARK], ['closes', `${MARK} show(false);`]]) {
+  test(`2.1.1: a combobox for several choices whose Enter marks the option and whose list ${what}: no proposal, a pass`, async () => {
+    const { m } = await run({ body: MULTI(enter) });
+    assert.deepEqual(rules(m).filter((r) => r.startsWith('2.1.1')), []);
+    assert.ok(m.checks['2.1.1']?.pass?.includes('walk-combobox-keys'), JSON.stringify(m.checks['2.1.1']));
+  });
+}
+
+test('2.1.1: a combobox for several choices whose Enter marks nothing: a proposal', async () => {
+  const { m } = await run({ body: MULTI('') });
+  assert.deepEqual(rules(m).filter((r) => r.startsWith('2.1.1')), ['2.1.1 walk-combobox-keys']);
+});
+
 // 2.3.3: what a press moves while reduced motion is asked for.
 const DRAWN = (css, js = "b.classList.toggle('on')") => `<style>#b{position:relative;left:0;width:60px;height:40px;background:#ccc}${css}</style><button id=o>Go</button><div id=b>x</div><script>o.onclick = () => { ${js}; };</script>`;
 const moves = (m) => (m.proposals || []).filter((p) => p.rule === 'walk-motion-press').map((p) => p.say);
