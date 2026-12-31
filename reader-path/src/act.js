@@ -204,7 +204,8 @@ function candidates(hover) {
   return out;
 }
 
-// Where the page is now: address, open dialogs, and where focus is.
+// Where the page is now: address, open dialogs, and where focus is; and
+// what makes it that page: the document, its title and its h1 headings.
 function state() {
   const DIALOG = 'dialog,[role=dialog],[role=alertdialog],[aria-modal=true]';
   let a = document.activeElement;
@@ -221,6 +222,7 @@ function state() {
   };
   const name = body ? '' : (a.getAttribute('aria-label') || read(a) || a.value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
   return {
+    doc: performance.timeOrigin, title: document.title, headings: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()).join('\n'),
     url: location.href, dialogs: open.length, body, inDialog: !body && open.some((d) => d.contains(a)),
     active: body ? 'the page body' : `${a.getAttribute('role') || a.tagName.toLowerCase()}${name ? ` "${name}"` : ''}`,
   };
@@ -432,6 +434,9 @@ const shown = () => !!window.__rp.hc && window.__rp.hc.isConnected && window.__r
 const centre = () => { const r = window.__rp.hc.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
 
 const other = (v, w) => v.split('#')[0] !== w.split('#')[0];
+// The same page with another query, such as a filter kept in the address:
+// not loaded again, with the same path, title and h1 headings.
+const samePage = (v, w) => bare(v.url) === bare(w.url) && v.doc === w.doc && v.title === w.title && v.headings === w.headings;
 
 // ---- Run in Node. ----
 
@@ -797,7 +802,7 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
       if (moved) ev('context', `url changed to ${bare(st.url)}`, { what: 'url' });
       if (opened) ev('context', 'dialog opened', { what: 'dialog' });
       for (const p of popups) ev('context', `new window: ${bare(p.url())}`, { what: 'window' });
-      const changed = moved || opened || popups.length > 0;
+      const changed = (moved && !samePage(before, st)) || opened || popups.length > 0;
 
       // Findings.
       if (c.input && changed) propose('walk-context-input', '3.2.2', node, '', `Changing "${c.name}" changes the context (a new page, window or dialog) with no other step`, 'Change the context on an action (a button), or say so before the change');
