@@ -2,11 +2,12 @@
 // and records what changes after it: focus moved, live text, a change of
 // context, a write the guard blocked. It runs last in generate(), on a
 // copy of the page as loaded, and puts the result in model.actions.
-// Findings that need a person are proposals (walk- rules), never fails.
+// Findings that need a person are proposals (walk- rules), never fails;
+// what axe-core finds in the content a press opened is a gap.
 import { readFileSync } from 'node:fs';
-import { bare, ready, walk } from './generate.js';
+import { addAxe, bare, ready, walk } from './generate.js';
 import { addProposal } from './proposals.js';
-import { addCheck } from './axe.js';
+import { RUN_ONLY, addCheck, axeToChecks, axeToGaps } from './axe.js';
 import { reads } from './reads.js';
 import { SHARE, shows } from './focus.js';
 
@@ -200,6 +201,41 @@ function state() {
     url: location.href, dialogs: open.length, body, inDialog: !body && open.some((d) => d.contains(a)),
     active: body ? 'the page body' : `${a.getAttribute('role') || a.tagName.toLowerCase()}${name ? ` "${name}"` : ''}`,
   };
+}
+
+// Content a press opens: dialogs, menus and lists. Marked for axe-core.
+const OPENED = 'data-reader-path-opened';
+const BOXES = 'dialog,[role=dialog],[role=alertdialog],[aria-modal=true],[role=menu],[role=listbox],[role=tree],[role=grid],[popover]';
+// The boxes drawn before the press.
+const drawn = (sel) => { window.__rp.boxes = new Set([...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length)); };
+// Marks the outermost boxes drawn now and not then, and what the control
+// (kept in `from` as i) says it controls, when it is expanded now.
+function markOpened({ sel, mark, from, i, was }) {
+  const rp = window.__rp;
+  if (!rp?.boxes) return 0;
+  const el = rp[from]?.[i];
+  const found = new Set([...document.querySelectorAll(sel)].filter((e) => !rp.boxes.has(e)));
+  if (el?.isConnected && !was && el.getAttribute('aria-expanded') === 'true') found.add(document.getElementById(el.getAttribute('aria-controls') || ''));
+  const boxes = [...found].filter((e) => e && e.getClientRects().length);
+  const outer = boxes.filter((e) => !boxes.some((x) => x !== e && x.contains(e)));
+  for (const e of outer) e.setAttribute(mark, '');
+  return outer.length;
+}
+// axe-core on the marked boxes. Each failing element is named in its
+// summary, as it is not in the tree of the page as loaded.
+async function axeOpened({ mark, runOnly }) {
+  try {
+    const res = await axe.run({ include: [`[${mark}]`] }, { runOnly, resultTypes: ['violations'], elementRef: true });
+    const rules = (list) => list.map(({ id, tags, help }) => ({ id, tags, help, nodes: [] }));
+    return {
+      passes: rules(res.passes), incomplete: rules(res.incomplete),
+      violations: res.violations.map(({ id, tags, help, nodes }) => ({ id, tags, help, nodes: nodes.map(({ element: e, failureSummary }) => ({
+        target: [], failureSummary: `on ${e ? e.tagName.toLowerCase() + (e.id ? `#${e.id}` : e.classList[0] ? `.${e.classList[0]}` : '') : 'an element'}: ${failureSummary}`,
+      })) })),
+    };
+  } finally {
+    for (const e of document.querySelectorAll(`[${mark}]`)) e.removeAttribute(mark);
+  }
 }
 
 // Comboboxes (2.1.1): each one drawn and enabled, kept by index in the page.
@@ -403,6 +439,34 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
     Object.assign(window.__rp, { ev: [], evEl: [], cut: new Set(), adds: [], quiet: q, seen: window.__rp.flat(window.__rp.read(document.body)), skip: skip.map(window.__rp.flat) });
   }, { q, skip });
   const now = () => page.evaluate(state).catch(() => ({ url: page.url(), dialogs: 0, body: false, inDialog: false, active: 'unknown' }));
+  // axe-core on what a control opened. The page as loaded was read before
+  // the actions; this content was not there then. A finding is a gap on the
+  // control. axe-core is added again after each load of the page.
+  let read = 0;
+  let noAxe = false;
+  const readOpened = async (from, i, was, node, name) => {
+    if (noAxe || !await page.evaluate(markOpened, { sel: BOXES, mark: OPENED, from, i, was }).catch(() => 0)) return;
+    let results;
+    try {
+      if (!await page.evaluate(() => 'axe' in window)) await addAxe([page.mainFrame()], []);
+      noAxe = !await page.evaluate(() => 'axe' in window);
+      if (noAxe) { notes.push('Opened content not checked: axe-core could not be added'); return; }
+      results = await page.evaluate(axeOpened, { mark: OPENED, runOnly: RUN_ONLY });
+    } catch (e) {
+      notes.push(`Opened content of "${name}" not checked: ${String(e.message).split(/\r?\n/)[0]}`);
+      return;
+    }
+    read++;
+    for (const [sc, lists] of Object.entries(axeToChecks(results))) {
+      for (const kind of ['pass', 'fail', 'review']) for (const id of lists[kind]) addCheck(model.checks, sc, kind, id);
+    }
+    for (const g of axeToGaps(results)) {
+      const why = `In what "${name}" opens, ${g.why}`;
+      if ((node.gaps ||= []).some((x) => x[0] === why && x[1] === g.sc)) continue;
+      node.gaps.push([why, g.sc, g.goal]);
+      (model.levels ||= {})[g.sc] = g.level;
+    }
+  };
   // The time of each part, for the cost of a run: one note at the end, and
   // a trace line as each part ends (--trace).
   const times = [];
@@ -626,6 +690,7 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
       const exp0 = await handle.getAttribute('aria-expanded').catch(() => null);
       before = await now();
       await arm(c.quiet, hoverText);
+      await page.evaluate(drawn, BOXES);
       t0 = Date.now();
       hook.current = (w) => ev('write', `write blocked: ${w}`);
       popups.length = 0;
@@ -692,6 +757,7 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
         if (got === 'ok') ok['walk-popup-role'] = 1;
         else if (got === 'missing') propose('walk-popup-role', '4.1.2', node, '', `"${c.name}" says it opens a ${c.popup} (aria-haspopup), but what opened has no ${c.popup} role`, `Give the popup role="${c.popup}" and its items their roles, or change aria-haspopup to what opens`);
       }
+      if (!moved) await readOpened('els', c.i, exp0 === 'true', node, c.name);
       // Signing out changes no data of the person's.
       if (!c.signout && c.toggle && events.some((e) => e.type === 'write')) ev('note', 'a toggle: pressing it again undoes the change');
       else if (!c.signout && events.some((e) => e.type === 'write')) {
@@ -975,11 +1041,13 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
       const s0 = await page.evaluate(comboState, i);
       const node = nodeOf({ name: s0.name, role: 'combobox' });
       const say = (what) => propose('walk-combobox-keys', '2.1.1', node, s0.name, `"${s0.name}": ${what}`, 'Open the list with Down, move with the arrow keys, and choose with Enter');
+      await page.evaluate(drawn, BOXES);
       await page.evaluate((j) => window.__rp.cbs[j].focus(), i);
       await page.keyboard.press('ArrowDown');
       await settle();
       const s1 = await page.evaluate(comboState, i);
       if (!s1.open) { say('Down does not open its list'); continue; }
+      await readOpened('cbs', i, false, node, s0.name);
       if (s1.options < 2) continue;
       await page.keyboard.press('ArrowDown');
       await settle();
@@ -997,6 +1065,7 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
   } finally {
     context.off('page', onPage);
     hook.current = null;
+    if (read) notes.push(`axe-core also read what ${read} press(es) opened`);
     if (times.length) notes.push(`Action phase times: ${times.join(', ')}`);
   }
 
