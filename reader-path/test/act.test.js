@@ -892,3 +892,42 @@ test('2.1.1: a combobox whose option Enter does not choose: a proposal', async (
   assert.deepEqual(rules(m).filter((r) => r.startsWith('2.1.1')), ['2.1.1 walk-combobox-keys']);
   assert.match(m.proposals.find((x) => x.rule === 'walk-combobox-keys').say, /Enter.*"Banana"/);
 });
+
+// 2.3.3: what a press moves while reduced motion is asked for.
+const DRAWN = (css, js = "b.classList.toggle('on')") => `<style>#b{position:relative;left:0;width:60px;height:40px;background:#ccc}${css}</style><button id=o>Go</button><div id=b>x</div><script>o.onclick = () => { ${js}; };</script>`;
+const moves = (m) => (m.proposals || []).filter((p) => p.rule === 'walk-motion-press').map((p) => p.say);
+
+test('2.3.3: a press that slides or spins something although reduced motion is asked for: a proposal', async () => {
+  const [slide, spin, script] = await Promise.all([
+    run({ body: DRAWN('#b{transition:transform .3s}#b.on{transform:translateX(200px)}') }),
+    run({ body: DRAWN('@keyframes s{to{transform:rotate(360deg)}}#b.on{animation:s .4s}') }),
+    run({ body: DRAWN('', "b.animate([{ left: '0px' }, { left: '200px' }], 300)") }),
+  ]);
+  assert.deepEqual(moves(slide.m), ['Pressing "Go" moves div#b (transform, 0.3 s) although reduced motion is asked for (AAA)']);
+  assert.deepEqual(moves(spin.m), ['Pressing "Go" moves div#b (transform, 0.4 s) although reduced motion is asked for (AAA)']);
+  assert.deepEqual(moves(script.m), ['Pressing "Go" moves div#b (left, 0.3 s) although reduced motion is asked for (AAA)']);
+  assert.deepEqual(slide.m.checks['2.3.3'].review, ['walk-motion-press']);
+});
+
+test('2.3.3: movement is seen too when the page is so busy that it ends before its start is told; what moved before the press is not', async () => {
+  const busy = "requestAnimationFrame(() => setTimeout(() => { const t = performance.now(); while (performance.now() - t < 700); }))";
+  const [spin, before] = await Promise.all([
+    run({ body: DRAWN('@keyframes s{to{transform:rotate(360deg)}}#b.on{animation:s .3s}', `b.classList.add('on'); ${busy}`) }),
+    run({ body: DRAWN('@keyframes s{to{transform:rotate(360deg)}}#b{animation:s 1s infinite}', "b.title = 'x'") }),
+  ]);
+  assert.equal(moves(spin.m).length, 1);
+  assert.deepEqual(moves(before.m), []);
+});
+
+test('2.3.3: a press that only changes colours, or stops moving when reduced motion is asked for: a pass', async () => {
+  const [fade, glow, kind, brief] = await Promise.all([
+    run({ body: DRAWN('#b{transition:background .3s,opacity .3s}#b.on{background:#000;opacity:.5}') }),
+    run({ body: DRAWN('@keyframes g{50%{background:#fff}}#b.on{animation:g .4s}') }),
+    run({ body: DRAWN('#b{transition:transform .3s}#b.on{transform:translateX(200px)}@media (prefers-reduced-motion:reduce){#b{transition:none}}') }),
+    run({ body: DRAWN('#b{transition:transform .01ms}#b.on{transform:translateX(200px)}') }),
+  ]);
+  for (const { m } of [fade, glow, kind, brief]) {
+    assert.deepEqual(moves(m), []);
+    assert.deepEqual(m.checks['2.3.3'], { pass: ['walk-motion-press'], fail: [], review: [], na: [] });
+  }
+});

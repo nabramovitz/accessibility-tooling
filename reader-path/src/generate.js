@@ -505,7 +505,7 @@ export async function generate(url, opts = {}) {
     addCheck(model.checks, '2.1.2', walked, 'tab-walk');
     // Not after a trap: Shift+Tab may not get out of it either.
     await focus?.finish(walked, walked === 'fail' ? null : () => backWalk(page, cdp, nearestKept, root, notes, focus));
-    if (opts.views !== false) await lists(cdp, model, notes);
+    if (opts.views !== false) await lists(cdp, root, model, notes);
     if (opts.views !== false) await views(page, cdp, idleTime, opts, nearestKept, root, model, notes, focus.blank());
     textLinks(model, root);
     await textHeadings(page, cdp, nearestKept, root, model, notes);
