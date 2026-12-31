@@ -45,3 +45,30 @@ test('opened content with nothing wrong adds no gap; a press that opens nothing 
   const none = await run('<button>Nothing</button>');
   assert.ok(!none.notes.some((n) => n.startsWith('axe-core also read')));
 });
+
+// A list drawn over the page. Its small button is 17 px from a control of
+// the page, of which the list covers all but a sliver, or nothing.
+const SMALL = (covered) => `<button id=b aria-haspopup=menu aria-expanded=false aria-controls=mn style="width:100px;height:30px">More</button>
+  <div style="position:relative;height:200px">
+  <button aria-label=Under style="position:absolute;left:${covered ? 95 : 84}px;top:20px;width:14px;height:14px;padding:0;border:0"></button>
+  <div id=mn role=menu hidden style="position:absolute;left:100px;top:0;width:200px;height:150px;background:#fff;z-index:2">
+    <button role=menuitem aria-label=Pin style="position:absolute;left:${covered ? 12 : 1}px;top:20px;width:14px;height:14px;padding:0;border:0"></button></div></div>
+  <script>b.onclick = () => { mn.hidden = !mn.hidden; b.setAttribute('aria-expanded', String(!mn.hidden)); };</script>`;
+const small = (m) => gaps(m).filter((x) => x.sc === '2.5.8' && x.why.startsWith('In what "More" opens'));
+
+test('2.5.8: a small target close only to a control under the opened list: no gap', async () => {
+  const m = await run(SMALL(true));
+  assert.deepEqual(small(m), []);
+  assert.ok(!m.checks['2.5.8']?.fail.includes('target-size'));
+});
+
+test('2.5.8: the same with a message that lies over most of both', async () => {
+  const over = (covered) => SMALL(covered).replace('id=mn', 'style="position:absolute;left:0;top:0;width:300px;height:30px;background:#333;z-index:3" class=note></div><div id=mn');
+  const [under, beside] = await Promise.all([run(over(true)), run(over(false))]);
+  assert.deepEqual(small(under), []);
+  assert.equal(small(beside).length, 1);
+});
+
+test('2.5.8: a small target close to a control beside the opened list: a gap', async () => {
+  assert.equal(small(await run(SMALL(false))).length, 1);
+});
