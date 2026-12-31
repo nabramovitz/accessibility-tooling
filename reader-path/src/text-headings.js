@@ -64,7 +64,9 @@ const FIND = `(() => {
       continue;
     }
     const isCard = e.tagName === 'MAT-CARD' || (e.classList && (e.classList.contains('card') || e.classList.contains('mat-card')));
-    if (isCard && !e.hasAttribute('role') && !named(e) && !BARE_ROLE.test(e.tagName) && !e.parentElement?.closest('.card,.mat-card,mat-card') && shown(e)) {
+    if (isCard && !e.hasAttribute('role') && !named(e) && !BARE_ROLE.test(e.tagName) && !e.parentElement?.closest('.card,.mat-card,mat-card')
+        // Inside a button or a link the card is read as one name.
+        && !e.closest('button,a[href],[role=button],[role=link]') && shown(e)) {
       const parts = [...e.querySelectorAll('*')].filter((x) => own(x) || x.matches('a[href],button,input,select,textarea')).length;
       if (parts >= 2) {
         const h = e.querySelector('h1,h2,h3,h4,h5,h6,[role=heading]');

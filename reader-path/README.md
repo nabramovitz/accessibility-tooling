@@ -878,7 +878,8 @@ under row 302.1, the row it belongs to, as it has no WCAG number:
 - `text-focus-nameless`: a box with `tabindex` 0 or more, no role and
   no name.
 - `text-card-group`: a card (`mat-card`, or a `card` class, with two or
-  more parts) with no role and no name for the whole.
+  more parts) with no role and no name for the whole. A card inside a
+  button or a link is read as one name and is left out.
 
 Each carries a suggested name in `propose`, from the `title`, the
 visible text or the nearest heading. An icon that is `aria-hidden`, or

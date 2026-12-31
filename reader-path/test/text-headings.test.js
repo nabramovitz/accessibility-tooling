@@ -89,3 +89,10 @@ test('the text pass runs with views off', async () => {
   const m = await generate(fixture('text-headings/icon.html'), { views: false });
   assert.equal(rules(m, 'text-icon-label').length, 1);
 });
+
+test('a card inside a button or a link is read as one name, so it is no proposal', async () => {
+  const m = await generate(fixture('text-headings/cards-in-controls.html'), { views: false });
+  const cards = (m.proposals || []).filter((p) => p.rule === 'text-card-group');
+  assert.equal(cards.length, 1, JSON.stringify(cards));
+  assert.equal(cards[0].n, undefined);
+});
