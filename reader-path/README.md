@@ -791,7 +791,9 @@ worked by keys
 only, as the APG combobox pattern sets out: focus it, Down opens its
 list, Down moves, Enter picks. A list that does not open, no current
 option (`aria-activedescendant`, or an option with focus), or a pick
-the combobox does not then show is a `walk-combobox-keys` proposal. A
+the combobox does not then show is a `walk-combobox-keys` proposal. In a
+list of several choices (`aria-multiselectable`), a pick is a change of
+the option's `aria-selected` or `aria-checked`. A
 list of one option, or a current option that is disabled or already
 shown, is not judged. Each step waits for the page to be idle and at
 least 0.5 s, so a list that loads its options, or shows the current

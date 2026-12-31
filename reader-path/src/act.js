@@ -285,6 +285,7 @@ function comboboxes() {
 // A combobox as a person meets it: its name, what it shows (an input's
 // value, else its text as read), whether its list is open with options,
 // and the current option (aria-activedescendant, or an option with focus).
+// For a list of several choices also which options are chosen, drawn or not.
 function comboState(i) {
   const e = window.__rp.cbs[i];
   const read = (x) => (x ? window.__rp.read(x, true) : '').replace(/\s+/g, ' ').trim();
@@ -292,7 +293,8 @@ function comboState(i) {
   const drawn = (x) => x.getClientRects().length > 0;
   const list = byId(e.getAttribute('aria-controls')) || byId(e.getAttribute('aria-owns'))
     || [...document.querySelectorAll('[role=listbox]')].find(drawn);
-  const options = list ? [...list.querySelectorAll('[role=option]')].filter(drawn) : [];
+  const all = list ? [...list.querySelectorAll('[role=option]')] : [];
+  const options = all.filter(drawn);
   const a = document.activeElement;
   const current = byId(e.getAttribute('aria-activedescendant')) || (a?.getAttribute('role') === 'option' ? a : null);
   const ids = e.getAttribute('aria-labelledby');
@@ -305,6 +307,9 @@ function comboState(i) {
     options: options.length,
     current: current ? read(current) : '',
     currentDisabled: current?.getAttribute('aria-disabled') === 'true',
+    at: all.indexOf(current),
+    chosen: list?.getAttribute('aria-multiselectable') === 'true'
+      ? all.map((o) => [o.getAttribute('aria-selected'), o.getAttribute('aria-checked')].includes('true')) : [],
   };
 }
 
@@ -1133,7 +1138,9 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
       await page.keyboard.press('Enter');
       await settle();
       const s3 = await page.evaluate(comboState, i).catch(() => null);
-      if (!s3 || !s3.shown.includes(s2.current)) say(`Enter on "${s2.current}" does not choose it`);
+      // Of several choices, Enter marks the option or takes the mark away.
+      const marked = s3?.chosen.length === s2.chosen.length && s3.chosen[s2.at] !== s2.chosen[s2.at];
+      if (!marked && !s3?.shown.includes(s2.current)) say(`Enter on "${s2.current}" does not choose it`);
       else picked++;
     }
     if (boxes && picked && !flagged.has('walk-combobox-keys')) ok['walk-combobox-keys'] = 1;
