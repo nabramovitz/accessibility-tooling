@@ -583,6 +583,16 @@ the cookies of the saved storage state are put back (its local storage
 is not), and the walk goes on. The SSH terminal page (a path with `/ssh`,
 or a `.xterm` element) is not acted on: a run note says so.
 
+**The rules on what opened.** axe-core reads the page as loaded, so a
+dialog, a menu or a list that a press opens was not there. After a press
+it runs again on what the press opened: a dialog, menu, list box, tree,
+grid or popover drawn now and not before, and the element that the
+control names in `aria-controls` once it is expanded. The list of a
+combobox is read when Down opens it. What it finds is a gap on the
+control ("In what "Open" opens, on input#name: ..."), and its rules count
+for the rows as those of the page do. A run note says how many presses
+were read this way. Content that opens inside a shadow root is not found.
+
 **The recorder.** From a mark before the press to 2 s after the page is
 idle again (`AFTER_IDLE` in `src/act.js`), the events are:
 
@@ -995,8 +1005,8 @@ runs the files one after another and stops a test after 5 seconds;
 
 - One page for each run.
 - Chromium only. No other browser and no screen reader is used.
-- No actions: nothing is clicked or typed, so content that appears after
-  an action is not in the model.
+- Without `--act` nothing is clicked or typed. With it, content that
+  appears after an action is checked but is not in the tree.
 - No events in time: live region messages are not recorded.
 - No frames: the content of an iframe is not read. A run note says so.
 - The Tab walk stops at 500 Tab stops; a run note says so. Focus that
