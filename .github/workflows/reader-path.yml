@@ -22,7 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS is tested on the machines of the people who work on this.
+        os: [ubuntu-latest, windows-latest]
         runtime: [bun, node]
     defaults:
       run:
