@@ -20,3 +20,8 @@ test('high contrast: a page that keeps its outlines passes with nothing for a pe
   assert.deepEqual(m.checks['302.2'], { pass: ['view-forced-focus', 'view-forced-lost'], fail: [], review: [], na: [] });
   assert.deepEqual((m.proposals || []).filter((p) => p.rule.startsWith('view-forced')), []);
 });
+
+test('high contrast: a button that is hidden until it has focus is not lost; an icon that is gone is, with its outline inside', async () => {
+  const m = await generate(fixture('forced/reveal.html'));
+  assert.deepEqual(found(m, 'view-forced-lost'), ['Lost icon']);
+});
