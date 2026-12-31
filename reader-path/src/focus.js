@@ -186,6 +186,15 @@ const COVER = `(() => { let e = document.activeElement;
 
 const CLEAR = `(() => { delete window.__readerPathFocus; })()`;
 
+// Runs in the page: focus on (or off) the stop with this number, and two
+// frames for the look to change. false when it is gone or takes no focus.
+const PUT = `(async (id, on) => {
+  const e = window.__readerPathFocus?.[id];
+  if (!e || !e.isConnected) return false;
+  if (on) e.focus(); else e.blur();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return e.matches(':focus') === on; })`;
+
 const meet = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 // focus.after(): call after each Tab press. focus.at(node): call when the
@@ -207,6 +216,7 @@ export function focusWatch(page, cdp, model, root, notes) {
   let stops = 0;
   let capped = false;
   const uncompared = [];
+  const missed = []; // stops whose surroundings went out of view before the second shot
   const small = []; // stops under 44 px for a person
   const look = []; // stops whose indicator is inside the margin of error
   const edge = []; // fields, icon buttons and icon links inside the margin of error
@@ -255,6 +265,37 @@ export function focusWatch(page, cdp, model, root, notes) {
       else edges++;
     }
   };
+  // The two shots of a stop: a gap when they are the same.
+  const compare = async (last, shot) => {
+    // Equal shots of a text field: its caret is hidden, so a person looks.
+    const caret = shot.equals(last.shot) && last.box.text;
+    if (caret) uncompared.push(nameOf(last.node));
+    else if (shot.equals(last.shot)) gap(last.node, `This control looks the same with and without focus${last.box.cut ? `: its focus outline is cut off by ${last.box.cut}` : ''}.`, '2.4.7', 'A control with focus shows a focus indicator', 'AA');
+    await pixels(last, caret ? null : last.shot, shot);
+  };
+  // The shot holds what marks the field's edge too.
+  const clipOf = ({ now, vw, vh }) => {
+    const parts = [now, now.under, now.around].filter(Boolean);
+    const x = Math.max(0, Math.min(...parts.map((r) => r.x)) - PAD);
+    const y = Math.max(0, Math.min(...parts.map((r) => r.y)) - PAD);
+    return { x, y, width: Math.min(vw, Math.max(...parts.map((r) => r.x + r.w)) + PAD) - x, height: Math.min(vh, Math.max(...parts.map((r) => r.y + r.h)) + PAD) - y };
+  };
+  const seen = (now, clip) => now.w > 0 && now.h > 0 && clip.width > 0 && clip.height > 0;
+  const run = async (expression) => (await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
+  // A missed stop, again: focus on it, a shot, focus off it, a shot. The
+  // last input was a key, so the browser shows focus as after Tab.
+  const again = async (last) => {
+    if (!await run(`${PUT}(${last.id}, true)`)) return false;
+    const at = await run(`${STATE}([])`);
+    const clip = at?.now && clipOf(at);
+    if (!clip || !seen(at.now, clip)) return false;
+    const on = await shoot(clip);
+    if (!await run(`${PUT}(${last.id}, false)`)) return false;
+    const off = await shoot(clip);
+    if (!on || !off) return false;
+    await compare({ ...last, box: at.now, clip, shot: on }, off);
+    return true;
+  };
   const shoot = (clip) => page.screenshot({ clip, animations: 'disabled', caret: 'hide' }).catch(() => null);
 
   return {
@@ -273,16 +314,12 @@ export function focusWatch(page, cdp, model, root, notes) {
       for (const [i, last] of pending.entries()) {
         const was = state.was[i];
         const clip = was?.same ? last.clip : was?.clip;
-        if (!last.shot || !clip) { uncompared.push(nameOf(last.node)); continue; }
+        if (!last.shot || !clip) { missed.push(last); continue; }
         // Focus still near the stop (a row with its own controls): wait for it to leave.
         if (now && meet(now, clip)) { wait.push(last); continue; }
         const shot = await shoot(clip);
-        if (!shot) { uncompared.push(nameOf(last.node)); continue; }
-        // Equal shots of a text field: its caret is hidden, so a person looks.
-        const caret = shot.equals(last.shot) && last.box.text;
-        if (caret) uncompared.push(nameOf(last.node));
-        else if (shot.equals(last.shot)) gap(last.node, `This control looks the same with and without focus${last.box.cut ? `: its focus outline is cut off by ${last.box.cut}` : ''}.`, '2.4.7', 'A control with focus shows a focus indicator', 'AA');
-        await pixels(last, caret ? null : last.shot, shot);
+        if (!shot) { missed.push(last); continue; }
+        await compare(last, shot);
       }
       pending = wait;
     },
@@ -303,13 +340,8 @@ export function focusWatch(page, cdp, model, root, notes) {
         if (now.person) small.push(nameOf(node));
         else gap(node, `This control is ${w} × ${h} px; a target is at least ${TARGET} × ${TARGET} px.`, '2.5.5', 'A target is at least 44 by 44 px', 'AAA');
       }
-      // The shot holds what marks the field's edge too.
-      const parts = [now, now.under, now.around].filter(Boolean);
-      const x = Math.max(0, Math.min(...parts.map((r) => r.x)) - PAD);
-      const y = Math.max(0, Math.min(...parts.map((r) => r.y)) - PAD);
-      const clip = { x, y, width: Math.min(state.vw, Math.max(...parts.map((r) => r.x + r.w)) + PAD) - x, height: Math.min(state.vh, Math.max(...parts.map((r) => r.y + r.h)) + PAD) - y };
-      const seen = now.w > 0 && now.h > 0 && clip.width > 0 && clip.height > 0;
-      pending.push({ id: state.id, node, box: now, clip, shot: seen ? await shoot(clip) : null });
+      const clip = clipOf(state);
+      pending.push({ id: state.id, node, box: now, clip, shot: seen(now, clip) ? await shoot(clip) : null });
     },
 
     // One stop of the walk backwards: only what covers it. A sticky row at
@@ -324,9 +356,11 @@ export function focusWatch(page, cdp, model, root, notes) {
       // Focus is off the last stops now, unless the walk stopped on one
       // (a trap, the 500 limit): those stay uncompared.
       await this.after();
-      for (const last of pending) uncompared.push(nameOf(last.node));
+      missed.push(...pending);
       pending = [];
       if (stops) await backwards?.();
+      // After the walk backwards, which starts from where the walk ended.
+      for (const last of missed) if (!await again(last)) uncompared.push(nameOf(last.node));
       await cdp.send('Runtime.evaluate', { expression: CLEAR });
       if (uncompared.length) notes.push(`Focus not compared at ${uncompared.length} Tab stop(s): ${uncompared.slice(0, 10).join(', ')}${uncompared.length > 10 ? ', ...' : ''}`);
       if (small.length) notes.push(`Target size for a person at ${small.length} Tab stop(s): ${small.slice(0, 10).join(', ')}${small.length > 10 ? ', ...' : ''}`);
