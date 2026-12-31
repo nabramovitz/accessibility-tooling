@@ -14,6 +14,7 @@ test('a page that reflows: the views are in the model, and the three rows pass, 
     { name: 'spacing', width: 1280, height: 720 },
     { name: 'dark', width: 1280, height: 720 },
     { name: 'motion', width: 1280, height: 720 },
+    { name: 'forced', width: 1280, height: 720 },
   ]);
   assert.ok(m.checks['1.4.10'].pass.includes('view-narrow'));
   assert.ok(m.checks['1.4.4'].pass.includes('view-zoom'));
@@ -178,7 +179,7 @@ test('a page with no dark styles: a run note and no check', async () => {
 
 test('the dark view comes after spacing and before motion', async () => {
   const m = await generate(fixture('views/dark-low.html'));
-  assert.deepEqual(m.views.map((v) => v.name), ['narrow', 'zoom', 'spacing', 'dark', 'motion']);
+  assert.deepEqual(m.views.map((v) => v.name), ['narrow', 'zoom', 'spacing', 'dark', 'motion', 'forced']);
 });
 
 test('views: false has no dark view', async () => {

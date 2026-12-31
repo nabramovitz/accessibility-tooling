@@ -221,6 +221,7 @@ export function focusWatch(page, cdp, model, root, notes) {
   const look = []; // stops whose indicator is inside the margin of error
   const edge = []; // fields, icon buttons and icon links inside the margin of error
   const faint = []; // stops whose focus change has no pixel at VISIBLE or more
+  const blank = []; // the nodes of stops whose box is one plain colour
   let edges = 0; // fields, icon buttons and icon links whose edge was measured
   const fails = { '2.4.7': 0, '2.4.11': 0, '2.4.12': 0, '2.5.5': 0, '2.4.13': 0, '1.4.11': 0 };
   const gap = (node, why, sc, goal, level) => {
@@ -244,6 +245,7 @@ export function focusWatch(page, cdp, model, root, notes) {
     const cutGap = (px) => gap(last.node, `The focus outline is cut off by ${last.box.cut}: ${Math.round(px.strong / (px.scale * px.scale))} of ${Math.round(px.perimeter / (px.scale * px.scale))} px² show. Draw it inside the control (a negative outline-offset).`, '2.4.13', 'A focus indicator is at least a 2 px perimeter, at 3 : 1 against the unfocused look', 'AAA');
     const px = await measurePixels(page, focused, unfocused, geom);
     if (!px) { look.push(name); if (last.box.kind) edge.push(name); return; }
+    if (px.blank) blank.push(last.node);
     if (focused && !px.visible && !focused.equals(unfocused)) faint.push(name);
     if (focused) {
       const verdict = judgeAppearance(px);
@@ -299,6 +301,7 @@ export function focusWatch(page, cdp, model, root, notes) {
   const shoot = (clip) => page.screenshot({ clip, animations: 'disabled', caret: 'hide' }).catch(() => null);
 
   return {
+    blank: () => blank,
     // The second shot of a stop is taken once focus is off its
     // surroundings (the next stops can be right beside it, or inside it).
     // If a scroll moved the stop, the clip moves with it, when it is still

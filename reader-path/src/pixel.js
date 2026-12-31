@@ -78,7 +78,7 @@ const PIXELS = `(async (f, u, g) => {
   const U = await load(u);
   const F = f ? await load(f) : null;
   const s = U.width / g.clip.width;
-  const out = { strong: 0, lenient: 0, visible: 0, perimeter: 0, edge: null, glyph: null, scale: s };
+  const out = { strong: 0, lenient: 0, visible: 0, perimeter: 0, edge: null, glyph: null, blank: false, scale: s };
   const w = g.box.w; const h = g.box.h;
   out.perimeter = perimeterArea(w, h, g.box.radii) * s * s;
   if (F && F.width === U.width && F.height === U.height) {
@@ -97,6 +97,13 @@ const PIXELS = `(async (f, u, g) => {
   const spread = (pts) => Math.max(...[0, 1, 2].map((k) => { const v = pts.map((p) => p[k]).sort((p, q) => p - q); return v[Math.floor(v.length * 0.9)] - v[Math.floor(v.length * 0.1)]; }));
   const bx = (g.box.x - g.clip.x) * s; const by = (g.box.y - g.clip.y) * s;
   const bw = w * s; const bh = h * s;
+  // blank: the box shows one plain colour, with no text, icon or edge.
+  let low = [255, 255, 255]; let high = [0, 0, 0]; let count = 0;
+  for (let y = Math.max(0, Math.ceil(by)); y < Math.min(U.height, Math.floor(by + bh)); y++) for (let x = Math.max(0, Math.ceil(bx)); x < Math.min(U.width, Math.floor(bx + bw)); x++) {
+    const c = px(x, y); count++;
+    low = low.map((v, k) => Math.min(v, c[k])); high = high.map((v, k) => Math.max(v, c[k]));
+  }
+  out.blank = count > 0 && high.every((v, k) => v - low[k] <= 8);
   // A side: a line of pixels along it at each offset from -3 CSS px
   // (outside) to +3 (inside); the background is 6 to 7 CSS px outside.
   const at = (side, t, d, [X, Y, W, H]) => {
