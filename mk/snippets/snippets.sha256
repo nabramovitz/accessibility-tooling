@@ -1,0 +1,30 @@
+# snippets.sha256 — vendored-snippet lifecycle manifest
+# origin: norman-abramovitz/GNUMakefile-Snippets
+# tree: snippets/
+
+# file: gh-release.mk  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+edb555bfd97372f7a8883b3cbcbe7649b8e0f45ea193e0f9987e5207481b222c  gh-release.mk
+# file: help.mk  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+e464227075dacedbdd8e55ea6cc00cb8e464fece25d7ad38e37efe58a6fddea1  help.mk
+# file: npm-release.mk  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+853453b9e3ba6507d3426e2ba24805ad499c12c1941be1c55d88cc3e4f587117  npm-release.mk
+# file: snippets-fetch.sh  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+f8b799bdc19ce88c91460a6ca3aed7ee899efa7e25ba4b4c42647968b3060e86  snippets-fetch.sh
+# file: snippets-lib.sh  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+b80d81edfc3ec2ed86fbba647feef721933efd59784124d0e0445856981966ca  snippets-lib.sh
+# file: snippets-manifest.sh  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+63ddd40fd404883f8e07f3d43d17e8aeaff5959432de9f03b83dbf4dfdb5e119  snippets-manifest.sh
+# file: snippets-merge.sh  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+6e5d717c75069c71c5f0c9bb7d6459c5c31fcaa06d86e3591e93c7836a073b0b  snippets-merge.sh
+# file: snippets-patch.sh  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+a9b527a155cc3889ddae95f0192273815ae35c020dd8d43c29ab4e2ec495c66a  snippets-patch.sh
+# file: snippets-pin.sh  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+3a6723a771a5564d2dacee604b26aaad0d0bcd638ba8bd7038a86154ed729951  snippets-pin.sh
+# file: snippets-report.sh  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+c93b18869f15232636940ea09358e381870332fcce3d38de7e9661463f8f5f1d  snippets-report.sh
+# file: snippets-status.sh  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+75bb5752b7793f4829bc7247decc01948e76363692bb693654abfc91d99db9a3  snippets-status.sh
+# file: snippets.mk  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+381117f589cff8c2e13bdf03dbfa224f1d3ec28168c8d990ba6c9064259ebbc6  snippets.mk
+# file: version.mk  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2026-12-31
+9a731245ec6cbd3f6d67203b7d53e179515eea0f0282d2d4286e02ecf02bc30b  version.mk
