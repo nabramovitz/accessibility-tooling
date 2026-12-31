@@ -414,7 +414,8 @@ page lines above after `page <i>/<n>`, and `page <i>/<n> done <s>` (or
 read at the same time mix; the `page <i>/<n>` names them apart.
 
 A page that is not the page asked for (see `--not-page`) is not read past
-its load and has no folder. `run.json` lists it under `wrong` with the
+its load and has no folder; nor has a page that does not load or fails
+half way. `run.json` lists it under `wrong` with the
 reason, and the command prints the list and exits with an error. After
 three in a row the run stops; `notRead` lists the pages left. The other
 pages are written, but look at the cause before you use them.

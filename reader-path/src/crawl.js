@@ -194,7 +194,9 @@ export async function crawl(start, opts = {}) {
     if (trace && opts.versionUrl) buildNow(await readBuild(opts.versionUrl, opts));
     trace?.(`${tag} start ${url}`);
     const at = Date.now();
-    const m = await generate(url, { ...opts, leaveWrong: true, skip, trace: trace && ((l) => trace(`${tag} ${l}`)) });
+    const m = await generate(url, { ...opts, leaveWrong: true, skip, trace: trace && ((l) => trace(`${tag} ${l}`)) })
+      // One page that does not load, or fails half way, does not end the run.
+      .catch((e) => ({ url, finalUrl: url, skipped: true, wrong: `it could not be read: ${String(e.message).split(/\r?\n/)[0].replace(/ at \S+$/, '')}` }));
     wrongs = m.wrong ? wrongs + 1 : 0;
     trace?.(`${tag} ${m.wrong ? `WRONG PAGE: ${m.wrong}` : m.skipped ? `dropped: lands on ${m.finalUrl}` : 'done'} ${((Date.now() - at) / 1000).toFixed(1)} s`);
     return m;
