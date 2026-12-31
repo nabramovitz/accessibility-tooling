@@ -22,7 +22,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS is tested on the machines of the people who work on this.
+        # No macOS: the tool is developed and tested on macOS, so a job here
+        # repeats what is already done before a push. Such jobs also failed
+        # with no fault in the code, when GitHub had no macOS machine free.
         os: [ubuntu-latest, windows-latest]
         runtime: [bun, node]
     defaults:
