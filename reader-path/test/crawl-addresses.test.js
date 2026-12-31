@@ -28,6 +28,7 @@ async function site() {
     if (u.pathname === '/private') { res.writeHead(302, { location: '/login?back=secret' }); return void res.end(); }
     if (u.pathname === '/add-token') { res.writeHead(302, { location: `/list?view=${u.searchParams.get('view')}&token=secret` }); return void res.end(); }
     if (u.pathname === '/gone') return html('<h1>Page not found</h1>');
+    if (u.pathname === '/broken') return void req.socket.destroy();
     if (u.pathname === '/missing') return html('<h1>Oops</h1>', 404);
     if (u.pathname === '/expired') return html('<h1>Organizations</h1><p>Authentication expired. Reconnect to refresh.</p>');
     if (u.pathname === '/about-errors') return html('<h1>Error</h1><h2>404 pages</h2><p>When you see "page not found", go back.</p>');
@@ -101,6 +102,15 @@ test('a page that is not the page asked for is left out and named', withSite(asy
     { url: `${s.url}/private`, why: 'a sign-in page came in its place' },
   ]);
   assert.ok(!existsSync(join(dir, 'pages', 'gone')));
+}));
+
+test('a page that does not load is left out and named; the run goes on', withSite(async (s) => {
+  const { run: r } = await crawl(undefined, { ...quick, out: out(), urls: [`${s.url}/broken`, `${s.url}/list`] });
+  assert.deepEqual(r.pages.map((p) => p.shape), ['list']);
+  assert.equal(r.wrong.length, 1);
+  assert.match(r.wrong[0].why, /^it could not be read: /);
+  assert.ok(!r.wrong[0].why.includes('\n'));
+  await assert.rejects(generate(`${s.url}/broken`, quick), 'the page command has no other page to go on with');
 }));
 
 test('three wrong pages in a row stop the run', withSite(async (s) => {
