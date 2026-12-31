@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, request } from 'playwright';
-import { generate, bare, watchRequests, ready, guardWrites } from './generate.js';
+import { generate, bare, address, watchRequests, ready, guardWrites } from './generate.js';
 import { render } from './render.js';
 
 const ID = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+)$/i;
@@ -12,11 +12,15 @@ const SIGN_IN = /\/(login|logout)\b/;
 
 // One folder name per route shape: ids collapse, so one page stands for
 // every page of that shape. `base` is the start page's directory, so a
-// file: run gets short names.
-export function shape(pathname, base = '/') {
+// file: run gets short names. `search`: the query of an address asked for
+// by name, as name=value parts with the same ids collapsed.
+const MAX_VALUE = 40;
+export function shape(pathname, base = '/', search = '') {
   const rel = pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
   const parts = rel.split('/').filter(Boolean).map((p) => (ID.test(p) ? 'id' : p));
-  return parts.length ? parts.join('_') : 'root';
+  const safe = (s) => s.replace(/[^\w.-]/g, '-').slice(0, MAX_VALUE);
+  const query = [...new URLSearchParams(search)].map(([k, v]) => `${safe(k)}=${ID.test(v) ? 'id' : safe(v)}`);
+  return [parts.length ? parts.join('_') : 'root', ...query].join('_');
 }
 
 const dirOf = (u) => new URL(u).pathname.replace(/[^/]*$/, '');
@@ -165,11 +169,11 @@ export async function crawl(start, opts = {}) {
     seenBuild = now;
   };
   if (opts.versionUrl) trace?.(`build ${seenBuild}`);
-  const found = opts.urls ? { urls: opts.urls.map(bare), skipped: [], stillLoading: [] } : await discover(start, opts);
+  const found = opts.urls ? { urls: opts.urls.map(address), skipped: [], stillLoading: [] } : await discover(start, opts);
   const base = dirOf(start ?? found.urls[0]);
   if (opts.add) {
-    const shapeOf = (u) => shape(new URL(u).pathname, base);
-    const added = opts.add.map(bare);
+    const shapeOf = (u) => shape(new URL(u).pathname, base, new URL(u).search);
+    const added = opts.add.map(address);
     const taken = new Set(added.map(shapeOf));
     found.urls = [...found.urls.filter((u) => !taken.has(shapeOf(u))), ...added];
   }
@@ -193,9 +197,15 @@ export async function crawl(start, opts = {}) {
   const dropped = models.filter((m) => m.skipped);
   const kept = models.filter((m) => !m.skipped);
   sessionOnce(kept);
+  const names = new Map();
   const pages = kept.map((m) => {
     // The shape is in the model too: a person's decisions name it.
-    m.shape = shape(new URL(m.url).pathname, base);
+    // Two listed pages of one shape: the second is <shape>_2.
+    const { pathname, search } = new URL(m.url);
+    m.shape = shape(pathname, base, search);
+    const n = (names.get(m.shape) ?? 0) + 1;
+    names.set(m.shape, n);
+    if (n > 1) m.shape += `_${n}`;
     const dir = join('pages', m.shape);
     mkdirSync(join(out, dir), { recursive: true });
     writeFileSync(join(out, dir, 'model.json'), JSON.stringify(m, null, 2) + '\n');

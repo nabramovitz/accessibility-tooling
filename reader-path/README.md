@@ -106,7 +106,8 @@ Windows path such as `C:\pages\page.html`.
 The model has the requested `url`, the `finalUrl` after redirects and
 scripts, and the HTTP `status` of the main response. `finalUrl` has no
 query, no fragment, no user name and no password, as a redirect can
-carry a sign-in token there.
+carry a sign-in token there. Of a page asked for with a query, it has
+the parts of the query that were asked for, and no other.
 When the final URL is not the requested one (query and fragment left
 out), a run note says so. A sign-in page in place of the page you asked for shows up there.
 
@@ -361,7 +362,12 @@ crawl looks for links and when it reads the page. An element named by
   been missed.
 - `--max <n>`: the most pages to read. The default is 100.
 - `--urls <file>`: one URL a line; the crawl reads these and finds no
-  others.
+  others. An address keeps its query, so `/list?view=a` and
+  `/list?view=b` are two pages: their shapes are `list_view=a` and
+  `list_view=b`, with ids as `id`. Do not list an address with a token
+  in its query: the query is in the model and in the name of the folder.
+  Two listed pages of one shape get a folder each, the second `<shape>_2`.
+  Links that the crawl finds by itself are followed without their query.
 - `--add <file>`: one URL a line; the crawl finds pages as usual and
   reads these as well. Use it for pages no link reaches: a page a
   button opens, or a tab that shows only on some items (an app that
