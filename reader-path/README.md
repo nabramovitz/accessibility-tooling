@@ -157,7 +157,7 @@ two differ.
 ## Views
 
 After the tree, the axe-core rules and the Tab walk, the page is
-measured in five more views, on the same load:
+measured in six more views, on the same load:
 
 - `narrow`: a window 320 px wide (1.4.10 Reflow).
 - `zoom`: a window 640 px wide, the layout of the default window
@@ -182,6 +182,17 @@ measured in five more views, on the same load:
   most animations first (`span.dot ×40`). Nothing is
   pressed, so animation from an interaction is not checked: the row is
   always for a person.
+- `forced`: high contrast mode (`forced-colors: active`), where the
+  browser replaces the page's colours and drops its shadows. The Tab walk
+  and the shots of "Focus measures" run again. A control that looks the
+  same with and without focus is the proposal `view-forced-focus`; a
+  control whose box is one plain colour, and is not in the page's own
+  colours, is `view-forced-lost` (an icon drawn as a background). Both are
+  under 302.2 (With Limited Vision), as WCAG has no criterion for this
+  mode. With none of them, and every stop compared, the checks pass and
+  nothing is left for a person. A state that only a press shows (a switch
+  that is on) is not compared. This view takes about as long as the Tab
+  walk.
 
 In each view, text in a box that cuts it (`overflow: hidden` or `clip`)
 is a gap when it is not cut in the default view; text that is always

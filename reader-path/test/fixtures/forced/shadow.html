@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Forced colors</title>
+<style>
+button { font-size: 20px; padding: 16px; margin: 24px; display: block; }
+.shadow:focus { outline: none; box-shadow: 0 0 0 4px #c00; }
+.ring:focus { outline: 4px solid #00c; }
+.icon { width: 60px; height: 60px; padding: 0; border: 0; background: linear-gradient(#000, #000) center / 24px 24px no-repeat #fff; }
+.mask { width: 60px; height: 60px; padding: 0; border: 0; background: #fff; }
+.mask span { display: block; width: 24px; height: 24px; margin: 18px; background: #000; }
+</style></head>
+<body><main><h1>Forced colors</h1>
+<button class="shadow">Shadow only</button>
+<button class="ring">Outline</button>
+<button class="mask ring" aria-label="Lost icon"><span></span></button>
+</main></body></html>

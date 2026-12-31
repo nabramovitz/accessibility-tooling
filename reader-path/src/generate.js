@@ -248,7 +248,7 @@ const UNTOP = `(() => { const e = document.querySelector('[${START}]');
 // Presses Tab and gives `tab` (1-based) to the nearest kept node of each stop.
 // Returns the result for 2.1.2: fail for a stop gap; review when the walk
 // did not read every stop (an iframe, or MAX_TABS reached); else pass.
-async function tabWalk(page, cdp, nearestKept, root, notes, model, focus) {
+export async function tabWalk(page, cdp, nearestKept, root, notes, model, focus) {
   await cdp.send('Runtime.evaluate', { expression: TOP });
   const stop = (why, note) => {
     (root.gaps ||= []).push([why, '2.1.2', 'Tab moves focus to the next control']);
@@ -506,7 +506,7 @@ export async function generate(url, opts = {}) {
     // Not after a trap: Shift+Tab may not get out of it either.
     await focus?.finish(walked, walked === 'fail' ? null : () => backWalk(page, cdp, nearestKept, root, notes, focus));
     if (opts.views !== false) await lists(cdp, model, notes);
-    if (opts.views !== false) await views(page, cdp, idleTime, opts, nearestKept, root, model, notes);
+    if (opts.views !== false) await views(page, cdp, idleTime, opts, nearestKept, root, model, notes, focus.blank());
     textLinks(model, root);
     await textHeadings(page, cdp, nearestKept, root, model, notes);
     await textColour(page, cdp, nearestKept, root, model, notes);

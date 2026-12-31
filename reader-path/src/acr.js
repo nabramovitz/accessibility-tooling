@@ -4,10 +4,11 @@ import { walk, bare } from './generate.js';
 import { RUN_LINES, MEDIA_NOTE_ROWS, mediaLine } from './run-checks.js';
 import { VIEW_LINES } from './views.js';
 import { FOCUS_LINES } from './focus.js';
+import { FORCED_LINES } from './forced.js';
 import { LIST_LINES } from './lists.js';
 import { settle, proposalLines } from './proposals.js';
 
-const LINES = { ...RUN_LINES, ...VIEW_LINES, ...FOCUS_LINES, ...LIST_LINES };
+const LINES = { ...RUN_LINES, ...VIEW_LINES, ...FOCUS_LINES, ...FORCED_LINES, ...LIST_LINES };
 
 // The tool's own rules, beside axe-core's: the Tab walk, the run checks,
 // the views, the focus measures, the lists and the text proposals.

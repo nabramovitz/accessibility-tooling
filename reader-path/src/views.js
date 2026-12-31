@@ -6,6 +6,7 @@
 // not read again after them.
 import { addCheck, axeToChecks, axeToGaps } from './axe.js';
 import { ready, placeTarget } from './generate.js';
+import { forced } from './forced.js';
 
 const MARK = 'data-reader-path-view';
 const MAX_NAMED = 20;
@@ -303,7 +304,7 @@ async function dark(page, cdp, nearestKept, root, model, notes, laid) {
 
 const running = async (cdp) => (await cdp.send('Runtime.evaluate', { expression: RUNNING, returnByValue: true })).result.value || [];
 
-export async function views(page, cdp, idleTime, opts, nearestKept, root, model, notes) {
+export async function views(page, cdp, idleTime, opts, nearestKept, root, model, notes, blank = []) {
   const start = page.viewportSize();
   // After a change: the requests it caused, then two frames for the layout.
   const laid = async () => {
@@ -372,4 +373,8 @@ export async function views(page, cdp, idleTime, opts, nearestKept, root, model,
   notes.push(`Animations running: ${before.length} in the default view${namesOf(before)}, ${still.length} with reduced motion asked${namesOf(still)}`);
   addCheck(model.checks, '2.3.3', 'review', 'view-motion');
   model.views.push({ name: 'motion', ...start });
+
+  // Last: it moves focus through the page again.
+  await forced(page, cdp, nearestKept, root, model, notes, laid, blank);
+  model.views.push({ name: 'forced', ...start });
 }
