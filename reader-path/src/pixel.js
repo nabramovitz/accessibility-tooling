@@ -97,13 +97,17 @@ const PIXELS = `(async (f, u, g) => {
   const spread = (pts) => Math.max(...[0, 1, 2].map((k) => { const v = pts.map((p) => p[k]).sort((p, q) => p - q); return v[Math.floor(v.length * 0.9)] - v[Math.floor(v.length * 0.1)]; }));
   const bx = (g.box.x - g.clip.x) * s; const by = (g.box.y - g.clip.y) * s;
   const bw = w * s; const bh = h * s;
-  // blank: the box shows one plain colour, with no text, icon or edge.
-  let low = [255, 255, 255]; let high = [0, 0, 0]; let count = 0;
-  for (let y = Math.max(0, Math.ceil(by)); y < Math.min(U.height, Math.floor(by + bh)); y++) for (let x = Math.max(0, Math.ceil(bx)); x < Math.min(U.width, Math.floor(bx + bw)); x++) {
-    const c = px(x, y); count++;
-    low = low.map((v, k) => Math.min(v, c[k])); high = high.map((v, k) => Math.max(v, c[k]));
-  }
-  out.blank = count > 0 && high.every((v, k) => v - low[k] <= 8);
+  // blank: the box shows one plain colour, with no text, icon or edge. With
+  // focus too, inside the outline: a control can be hidden until it has it.
+  const plain = (D, inset) => {
+    let low = [255, 255, 255]; let high = [0, 0, 0]; let count = 0;
+    for (let y = Math.max(0, Math.ceil(by + inset)); y < Math.min(D.height, Math.floor(by + bh - inset)); y++) for (let x = Math.max(0, Math.ceil(bx + inset)); x < Math.min(D.width, Math.floor(bx + bw - inset)); x++) {
+      const i = (y * D.width + x) * 4; const c = [D.data[i], D.data[i + 1], D.data[i + 2]]; count++;
+      low = low.map((v, k) => Math.min(v, c[k])); high = high.map((v, k) => Math.max(v, c[k]));
+    }
+    return count > 0 && high.every((v, k) => v - low[k] <= 8);
+  };
+  out.blank = plain(U, 0) && (!F || Math.min(w, h) < 12 || plain(F, 5 * s));
   // A side: a line of pixels along it at each offset from -3 CSS px
   // (outside) to +3 (inside); the background is 6 to 7 CSS px outside.
   const at = (side, t, d, [X, Y, W, H]) => {
