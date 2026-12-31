@@ -227,6 +227,20 @@ async function axeOpened({ mark, runOnly }) {
   try {
     const res = await axe.run({ include: [`[${mark}]`] }, { runOnly, resultTypes: ['violations'], elementRef: true });
     const rules = (list) => list.map(({ id, tags, help }) => ({ id, tags, help, nodes: [] }));
+    // A small target is measured against its neighbours, also one of the
+    // page that the opened content covers all but the edge of. Nobody aims
+    // at that one, so a target too close only to such neighbours is left out.
+    const covered = (e) => {
+      const b = e.getBoundingClientRect();
+      // All that lies there, from the top: a message may lie over both.
+      const stack = document.elementsFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+      const box = stack.findIndex((x) => x.closest(`[${mark}]`));
+      const own = stack.indexOf(e);
+      return !e.closest(`[${mark}]`) && box >= 0 && (own < 0 || box < own);
+    };
+    const near = (n) => (n.any.find((c) => c.id === 'target-offset')?.relatedNodes ?? []).map((x) => x.element).filter(Boolean);
+    for (const v of res.violations) if (v.id === 'target-size') v.nodes = v.nodes.filter((n) => !near(n).length || !near(n).every(covered));
+    res.violations = res.violations.filter((v) => v.nodes.length);
     return {
       passes: rules(res.passes), incomplete: rules(res.incomplete),
       violations: res.violations.map(({ id, tags, help, nodes }) => ({ id, tags, help, nodes: nodes.map(({ element: e, failureSummary }) => ({

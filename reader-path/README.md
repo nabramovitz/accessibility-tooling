@@ -593,6 +593,8 @@ combobox is read when Down opens it. What it finds is a gap on the
 control ("In what "Open" opens, on input#name: ..."), and its rules count
 for the rows as those of the page do. A run note says how many presses
 were read this way. Content that opens inside a shadow root is not found.
+A small target (2.5.8) that is too close only to a control the opened
+content covers, all but its edge, is left out.
 
 **The recorder.** From a mark before the press to 2 s after the page is
 idle again (`AFTER_IDLE` in `src/act.js`), the events are:
