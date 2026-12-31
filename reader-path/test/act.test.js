@@ -199,6 +199,13 @@ const DRAWER = ({ esc = true, width = 300 } = {}) => `<button id=t aria-expanded
   <button style="position:absolute;left:20px;top:200px;width:120px;height:40px">Favorites</button>
   <script>t.onclick = () => { nav.hidden = !nav.hidden; t.setAttribute('aria-expanded', String(!nav.hidden)); if (!nav.hidden) nav.querySelector('a').focus(); };
   ${esc ? `document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !nav.hidden) { nav.hidden = true; t.setAttribute('aria-expanded', 'false'); } });` : ''}</script>`;
+// A control that goes away as the press starts, so the press fails.
+test('2.4.3: a press that failed is no lost focus', async () => {
+  const { m } = await run({ body: `<button id=g>Gone</button><script>g.onmouseover = () => { if (document.activeElement === g) g.remove(); };</script>` });
+  assert.ok(m.actions.some((a) => a.name === 'Gone' && /could not press/.test(text(a))), JSON.stringify(m.actions));
+  assert.ok(!rules(m).includes('2.4.3 walk-focus-lost'), rules(m).join());
+});
+
 const cover = (m) => (m.proposals || []).filter((p) => p.rule.startsWith('walk-opened-cover'));
 
 test('2.4.11: a control under a drawer the person opened, Escape closes it: a warning (proposal), not a gap', async () => {
@@ -216,6 +223,26 @@ test('2.4.11: a control under a drawer the person opened, Escape closes it: a wa
 test('2.4.11: the same drawer with no Escape: the warning says so', async () => {
   const { m } = await run({ body: DRAWER({ esc: false }) });
   assert.match(cover(m).find((p) => p.sc === '2.4.11').say, /Escape does not close it/);
+});
+
+test('2.4.11: a drawer that goes away a moment after Escape: one Escape closes it', async () => {
+  const late = DRAWER().replace("nav.hidden = true; t.setAttribute('aria-expanded', 'false');", "setTimeout(() => { nav.hidden = true; t.setAttribute('aria-expanded', 'false'); }, 60);");
+  const { m } = await run({ body: late });
+  assert.match(cover(m).find((p) => p.sc === '2.4.11').say, /\. Escape closes it and focus stays/);
+});
+
+test('2.4.11: a drawer that moves focus at Escape and goes away a moment after: focus moves', async () => {
+  const late = DRAWER().replace("nav.hidden = true; t.setAttribute('aria-expanded', 'false');", "t.focus(); setTimeout(() => { nav.hidden = true; t.setAttribute('aria-expanded', 'false'); }, 60);");
+  const { m } = await run({ body: late });
+  assert.match(cover(m).find((p) => p.sc === '2.4.11').say, /\. Escape closes it and focus moves to button "Toggle menu"/);
+});
+
+test('2.4.11: Escape closes the tooltip of the control first: a second Escape closes the drawer', async () => {
+  const tip = `<script>let tip = true; window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tip) { tip = false; e.stopPropagation(); } }, true);</script>`;
+  const { m } = await run({ body: DRAWER() + tip });
+  const say = cover(m).find((p) => p.sc === '2.4.11').say;
+  assert.match(say, /A second Escape closes it and focus stays/);
+  assert.doesNotMatch(say, /does not close it/);
 });
 
 test('2.4.12: a narrow drawer over a part of the control: a 2.4.12 warning only', async () => {
