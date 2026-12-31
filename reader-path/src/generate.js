@@ -359,6 +359,25 @@ export function landing(finalUrl, url) {
   return `${bare(finalUrl)}?${new URLSearchParams(kept)}`;
 }
 
+const SIGN_IN = /\/(login|logout)\b/;
+const NOT_FOUND = /^(error\s*)?(404|(404[\s:.-]+)?(page )?not found)[.!]?$/i;
+
+// Why the page that loaded is not the page asked for, or null: the answer
+// of the server, a sign-in page, a heading that says "not found", or a
+// text the caller named (`texts`), such as the message of a lost connection.
+async function wrongPage(page, response, url, texts = []) {
+  if (response && response.status() >= 400) return `the server answered ${response.status()}`;
+  if (SIGN_IN.test(new URL(page.url()).pathname) && !SIGN_IN.test(new URL(url).pathname)) return 'a sign-in page came in its place';
+  const { heads, text } = await page.evaluate(() => ({
+    heads: [...document.querySelectorAll('h1,h2,[role=heading]')].filter((h) => h.getClientRects().length).map((h) => h.innerText.replace(/\s+/g, ' ').trim()),
+    text: (document.body?.innerText ?? '').replace(/\s+/g, ' '),
+  })).catch(() => ({ heads: [], text: '' }));
+  const head = heads.find((h) => h && NOT_FOUND.test(h));
+  if (head) return `it says "${head}"`;
+  const shown = texts.find((t) => text.includes(t));
+  return shown ? `it shows "${shown}"` : null;
+}
+
 // The url for a command line argument: a url as it is, else a file path
 // as a file: url. A scheme has two characters or more, so a Windows path
 // such as C:\page.html is a path.
@@ -428,7 +447,8 @@ export async function guardWrites(context, onBlock, allowPost = []) {
   });
 }
 
-// opts: act (the write guard is on), allowPost (see guardWrites), storageState, ignoreHTTPSErrors, waitFor (a selector), idle (ms
+// opts: act (the write guard is on), allowPost (see guardWrites), notPage (texts that show a
+// page is not the one asked for), leaveWrong (such a page is not read), storageState, ignoreHTTPSErrors, waitFor (a selector), idle (ms
 // with no request in flight; default 500), settle (ms to wait after that).
 // views (false: the default view only; no narrow, zoom, spacing or dark view,
 // and no focus measure in the Tab walk; no lists for a person). skip(finalUrl, url):
@@ -454,6 +474,11 @@ export async function generate(url, opts = {}) {
     if (finalUrl !== address(url)) notes.push(`Page moved to ${finalUrl}`);
     opts.trace?.(`loaded ${finalUrl}`);
     const checksAt = Date.now();
+    const wrong = await wrongPage(page, response, url, opts.notPage);
+    if (wrong) {
+      notes.push(`Not the page asked for: ${wrong}`);
+      if (opts.leaveWrong) return { url, finalUrl, skipped: true, wrong, notes };
+    }
     // opts.skip (from crawl): the page landed on one the run reads already.
     if (opts.skip?.(finalUrl, address(url))) return { url, finalUrl, skipped: true, notes };
     const cdp = await context.newCDPSession(page);

@@ -88,3 +88,41 @@ test('--urls: two addresses of one shape get a folder each', withSite(async (s) 
   assert.deepEqual(r.pages.map((p) => p.shape), ['item_id', 'item_id_2']);
   assert.ok(existsSync(join(dir, 'pages', 'item_id_2', 'model.json')));
 }));
+
+test('a page that is not the page asked for is left out and named', withSite(async (s) => {
+  const dir = out();
+  const { run: r } = await crawl(undefined, { ...quick, out: dir, notPage: ['Reconnect to refresh'],
+    urls: ['/list', '/gone', '/missing', '/about-errors', '/expired', '/private'].map((p) => s.url + p) });
+  assert.deepEqual(r.pages.map((p) => p.shape), ['list', 'about-errors']);
+  assert.deepEqual(r.wrong, [
+    { url: `${s.url}/gone`, why: 'it says "Page not found"' },
+    { url: `${s.url}/missing`, why: 'the server answered 404' },
+    { url: `${s.url}/expired`, why: 'it shows "Reconnect to refresh"' },
+    { url: `${s.url}/private`, why: 'a sign-in page came in its place' },
+  ]);
+  assert.ok(!existsSync(join(dir, 'pages', 'gone')));
+}));
+
+test('three wrong pages in a row stop the run', withSite(async (s) => {
+  const urls = ['/list', '/expired?a=1', '/expired?a=2', '/expired?a=3', '/expired?a=4', '/list?view=cve'].map((p) => s.url + p);
+  const { run: r } = await crawl(undefined, { ...quick, out: out(), notPage: ['Reconnect to refresh'], urls });
+  assert.equal(r.wrong.length, 3);
+  assert.deepEqual(r.notRead, urls.slice(4));
+  assert.deepEqual(r.pages.map((p) => p.shape), ['list']);
+}));
+
+test('the crawl command says which pages are wrong and ends with an error', withSite(async (s) => {
+  const list = join(mkdtempSync(join(tmpdir(), 'reader-path-')), 'urls.txt');
+  await run('node', ['-e', `require('fs').writeFileSync(${JSON.stringify(list)}, ${JSON.stringify(`${s.url}/list\n${s.url}/expired\n`)})`]);
+  await assert.rejects(run('node', [CLI, 'crawl', '--urls', list, '--no-views', '--not-page', 'Reconnect to refresh', '--out', out()]), (e) => {
+    assert.equal(e.code, 1);
+    assert.match(e.stderr, /1 page\(s\) are not the page asked for/);
+    assert.match(e.stderr, /expired: it shows "Reconnect to refresh"/);
+    return true;
+  });
+}));
+
+test('the page command notes a wrong page', withSite(async (s) => {
+  const m = await generate(`${s.url}/gone`, quick);
+  assert.ok(m.notes.includes('Not the page asked for: it says "Page not found"'), m.notes.join('; '));
+}));

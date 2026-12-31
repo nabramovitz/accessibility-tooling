@@ -41,7 +41,7 @@ if (!process.versions.bun && !token) {
 }
 
 const USAGE = 'usage: reader-path <url> [--out <dir>] [--storage-state <file>] [--ignore-https-errors]'
-  + ' [--wait-for <selector>] [--idle <ms>] [--settle <ms>] [--no-views] [--act] [--allow-post <path>]... [--trace]\n'
+  + ' [--wait-for <selector>] [--idle <ms>] [--settle <ms>] [--no-views] [--act] [--allow-post <path>]... [--not-page <text>]... [--trace]\n'
   + '       reader-path crawl <url> [--out <dir>] [--max <n>] [--urls <file>] [--add <file>] [--jobs <n>] [--version-url <url>] [page options]\n'
   + '       reader-path acr <model.json>... [--base <yaml>] [--decisions <file>] --out <file.yaml>';
 
@@ -139,6 +139,7 @@ function pageOptions(values) {
   if (allowPost?.some((p) => !p.startsWith('/'))) throw new Error('--allow-post takes a path that starts with /');
   return {
     allowPost,
+    notPage: values['not-page'],
     storageState: values['storage-state'],
     ignoreHTTPSErrors: values['ignore-https-errors'],
     waitFor: values['wait-for'],
@@ -169,6 +170,13 @@ async function writeRun(start, values) {
   if (run.build && JSON.stringify(run.build.before) !== JSON.stringify(run.build.after)) {
     console.log('the build changed during the run: see build in run.json before the numbers are used');
   }
+  if (run.wrong.length) {
+    // Loud, and an error: the numbers of such a run are not those of the site.
+    console.error(`${run.wrong.length} page(s) are not the page asked for; they are left out of the run:`);
+    for (const w of run.wrong) console.error(`  ${w.url}: ${w.why}`);
+    if (run.notRead.length) console.error(`The run stopped after several in a row; ${run.notRead.length} page(s) were not read (notRead in run.json)`);
+    process.exitCode = 1;
+  }
   if (run.loading.length) console.log(`${run.loading.length} page(s) show a loading sign: look at them before the numbers are used`);
   if (run.discoverStillLoading.length) console.log(`${run.discoverStillLoading.length} page(s) were still loading when links were read: discovery may have missed links on them`);
 }
@@ -185,7 +193,7 @@ async function writePage(url, values) {
 }
 
 // The options each command takes; --out is for all three.
-const PAGE_OPTIONS = ['out', 'storage-state', 'ignore-https-errors', 'wait-for', 'idle', 'settle', 'no-views', 'act', 'allow-post', 'trace'];
+const PAGE_OPTIONS = ['out', 'storage-state', 'ignore-https-errors', 'wait-for', 'idle', 'settle', 'no-views', 'act', 'allow-post', 'not-page', 'trace'];
 const TAKES = {
   'the page command': PAGE_OPTIONS,
   crawl: [...PAGE_OPTIONS, 'max', 'urls', 'add', 'jobs', 'version-url'],
@@ -213,6 +221,7 @@ try {
       'no-views': { type: 'boolean' },
       act: { type: 'boolean' },
       'allow-post': { type: 'string', multiple: true },
+      'not-page': { type: 'string', multiple: true },
       trace: { type: 'boolean' },
       max: { type: 'string' },
       urls: { type: 'string' },

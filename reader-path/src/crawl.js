@@ -15,6 +15,9 @@ const SIGN_IN = /\/(login|logout)\b/;
 // file: run gets short names. `search`: the query of an address asked for
 // by name, as name=value parts with the same ids collapsed.
 const MAX_VALUE = 40;
+// After this many wrong pages one after the other the run stops: a lost
+// connection makes every page wrong, and each costs its load.
+const WRONG_STOP = 3;
 export function shape(pathname, base = '/', search = '') {
   const rel = pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
   const parts = rel.split('/').filter(Boolean).map((p) => (ID.test(p) ? 'id' : p));
@@ -184,17 +187,22 @@ export async function crawl(start, opts = {}) {
     return false;
   };
   trace?.(`found ${found.urls.length} page(s)`);
+  let wrongs = 0; // wrong pages since the last right one
   const read = async ([url, i]) => {
+    if (wrongs >= WRONG_STOP) return { url, skipped: true, notRead: true };
     const tag = `page ${i + 1}/${found.urls.length}`;
     if (trace && opts.versionUrl) buildNow(await readBuild(opts.versionUrl, opts));
     trace?.(`${tag} start ${url}`);
     const at = Date.now();
-    const m = await generate(url, { ...opts, skip, trace: trace && ((l) => trace(`${tag} ${l}`)) });
-    trace?.(`${tag} ${m.skipped ? `dropped: lands on ${m.finalUrl}` : 'done'} ${((Date.now() - at) / 1000).toFixed(1)} s`);
+    const m = await generate(url, { ...opts, leaveWrong: true, skip, trace: trace && ((l) => trace(`${tag} ${l}`)) });
+    wrongs = m.wrong ? wrongs + 1 : 0;
+    trace?.(`${tag} ${m.wrong ? `WRONG PAGE: ${m.wrong}` : m.skipped ? `dropped: lands on ${m.finalUrl}` : 'done'} ${((Date.now() - at) / 1000).toFixed(1)} s`);
     return m;
   };
   const models = await inPool(found.urls.map((u, i) => [u, i]), opts.jobs ?? 1, read);
-  const dropped = models.filter((m) => m.skipped);
+  const dropped = models.filter((m) => m.skipped && !m.wrong && !m.notRead);
+  const wrong = models.filter((m) => m.wrong).map((m) => ({ url: m.url, why: m.wrong }));
+  const notRead = models.filter((m) => m.notRead).map((m) => m.url);
   const kept = models.filter((m) => !m.skipped);
   sessionOnce(kept);
   const names = new Map();
@@ -224,6 +232,8 @@ export async function crawl(start, opts = {}) {
     browser: kept[0]?.browser ?? null,
     pages,
     dropped: dropped.map((m) => ({ url: m.url, finalUrl: m.finalUrl })),
+    wrong,
+    notRead,
     skipped: found.skipped,
     loading: kept.filter((m) => m.notes.some((x) => x.startsWith('Page shows a loading sign'))).map((m) => m.url),
     discoverStillLoading: found.stillLoading,
