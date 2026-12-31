@@ -394,18 +394,22 @@ export async function ready(page, idleTime, opts = {}, notes = []) {
 // OPTIONS is aborted before it leaves the browser, and `onBlock` gets
 // "METHOD path" (no query or fragment: they can hold tokens). The guard
 // is on the context, so a window opened by the page is guarded too.
-// WebSocket opens are not routed and still go.
+// WebSocket opens are not routed and still go. `allowPost`: paths a POST
+// may go to, for a site that takes its queries as POST; * is one part of
+// a path. Only the person who runs the tool can say that they only read.
 const READ_ONLY = new Set(['GET', 'HEAD', 'OPTIONS']);
-export async function guardWrites(context, onBlock) {
+export async function guardWrites(context, onBlock, allowPost = []) {
+  const reads = allowPost.map((p) => new RegExp(`^${p.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`));
   await context.route('**/*', (route) => {
     const req = route.request();
     if (READ_ONLY.has(req.method())) return route.fallback();
+    if (req.method() === 'POST' && reads.some((r) => r.test(new URL(req.url()).pathname))) return route.fallback();
     onBlock(`${req.method()} ${new URL(bare(req.url())).pathname}`);
     return route.abort();
   });
 }
 
-// opts: act (the write guard is on), storageState, ignoreHTTPSErrors, waitFor (a selector), idle (ms
+// opts: act (the write guard is on), allowPost (see guardWrites), storageState, ignoreHTTPSErrors, waitFor (a selector), idle (ms
 // with no request in flight; default 500), settle (ms to wait after that).
 // views (false: the default view only; no narrow, zoom, spacing or dark view,
 // and no focus measure in the Tab walk; no lists for a person). skip(finalUrl, url):
@@ -422,7 +426,7 @@ export async function generate(url, opts = {}) {
     const notes = [];
     // hook.current: where the action phase listens for the blocked writes of one action.
     const hook = { current: null };
-    if (opts.act) await guardWrites(context, (w) => { notes.push(`write blocked: ${w}`); hook.current?.(w); });
+    if (opts.act) await guardWrites(context, (w) => { notes.push(`write blocked: ${w}`); hook.current?.(w); }, opts.allowPost);
     const page = await context.newPage();
     const idleTime = watchRequests(page);
     const response = await page.goto(url, { waitUntil: 'load' });
