@@ -731,10 +731,26 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
         if (!rp) return [];
         const own = [rp.els[i], document.activeElement].filter((x) => x && x !== document.body);
         const views = rp.adds.filter(([p]) => rp.cut.has(p)).map(([, n]) => n);
+        // Text that can say how the press went: not the words of controls and
+        // of the labels that came with them, and not one more row of a list.
+        const CONTROL = 'button,a[href],select,summary,[role=button],[role=link],[role=tab],[role=option],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=checkbox],[role=radio],[role=switch],[role=combobox]';
+        const says = (el) => {
+          const like = (x) => x !== el && x.tagName === el.tagName && x.className === el.className && x.childElementCount === el.childElementCount;
+          if (el.matches('tr,li,[role=row],[role=listitem]') && [...el.parentElement?.children ?? []].some(like)) return false;
+          const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let t; (t = w.nextNode());) {
+            const p = t.parentElement;
+            if (!t.data.trim() || p.closest(`[aria-hidden=true],${CONTROL}`)) continue;
+            const label = p.closest('label,legend');
+            if (!label || !el.contains(label)) return true;
+          }
+          return false;
+        };
         return rp.ev.flatMap((e, j) => {
           const el = rp.evEl[j];
           if (e.type !== 'text') return [e];
           if (own.some((x) => x.contains(el))) return [];
+          if (el.isConnected && !says(el)) return [];
           return [views.some((v) => v.contains(el)) ? { ...e, type: 'view' } : e];
         });
       }, c.i).catch(() => []);
