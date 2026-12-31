@@ -694,6 +694,7 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
       t0 = Date.now();
       hook.current = (w) => ev('write', `write blocked: ${w}`);
       popups.length = 0;
+      let pressed = true;
       try {
         if (c.role === 'select') {
           const v = await handle.evaluate((s) => { const o = [...s.options].find((x) => !x.disabled && x.value !== s.value); return o ? o.value : null; });
@@ -701,6 +702,7 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
           await handle.selectOption(v, { timeout: Math.min(limit, 3000) });
         } else await handle.click({ timeout: Math.min(limit, 3000) });
       } catch (e) {
+        pressed = false;
         ev('note', `could not press: ${String(e.message).split(/\r?\n/)[0].replace(/^(?:\w+\.)?\w+: /, '')}`);
       }
       await quiet();
@@ -737,7 +739,7 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
       // Findings.
       if (c.input && changed) propose('walk-context-input', '3.2.2', node, '', `Changing "${c.name}" changes the context (a new page, window or dialog) with no other step`, 'Change the context on an action (a button), or say so before the change');
       else if (c.input) ok['walk-context-input'] = 1;
-      if (st.body && !before.body && !moved && !opened) propose('walk-focus-lost', '2.4.3', node, '', `After "${c.name}" focus is lost to the page body`, 'Move focus to the next sensible control');
+      if (pressed && st.body && !before.body && !moved && !opened) propose('walk-focus-lost', '2.4.3', node, '', `After "${c.name}" focus is lost to the page body`, 'Move focus to the next sensible control');
       // New text is a status message only on the same page and with no live message beside it.
       const live = events.some((e) => e.type === 'live');
       const text = !moved && !live && events.find((e) => e.type === 'text');
@@ -787,13 +789,29 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
         }
         if (found) {
           const at = (await now()).active;
-          await page.keyboard.press('Escape');
-          await quiet();
-          const esc = await page.evaluate(`(() => { const r = ${COVER}(${c.i}); let a = document.activeElement;
+          const escape = async () => {
+            await page.keyboard.press('Escape');
+            const look = () => page.evaluate(`(() => { const r = ${COVER}(${c.i}); let a = document.activeElement;
             while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
-            return { open: !r.closed, stays: a === window.__rp.coverEl }; })()`).catch(() => ({ open: true, stays: false }));
+            return { open: !r.closed, stays: a === window.__rp.under }; })()`).catch(() => ({ open: true, stays: false }));
+            await quiet();
+            let r = await look();
+            // The page can take a moment to remove what the key closed.
+            for (const end = Date.now() + Math.min(limit, 1000); r.open && Date.now() < end;) {
+              await page.waitForTimeout(50);
+              r = await look();
+            }
+            return r;
+          };
+          // The first Escape can close a tooltip of the control (1.4.13) and
+          // leave the content open; the next one is then for the content.
+          await page.evaluate(() => { window.__rp.under = window.__rp.coverEl; }).catch(() => {});
+          let esc = await escape();
+          const second = esc.open;
+          if (second) esc = await escape();
+          const key = second ? 'A second Escape' : 'Escape';
           const s3 = await now();
-          const after = esc.open ? 'Escape does not close it' : esc.stays ? 'Escape closes it and focus stays' : `Escape closes it and focus moves to ${s3.active}`;
+          const after = esc.open ? 'Escape does not close it' : esc.stays ? `${key} closes it and focus stays` : `${key} closes it and focus moves to ${s3.active}`;
           const pct = shows(found);
           ev('note', `under the opened content: ${at}, ${pct} % shows; ${after}`);
           const say = `With what "${c.name}" opened still open, Tab puts focus on ${at}, under it (${found.by}): ${pct} % of it shows. ${after}. The person opened this content`;
