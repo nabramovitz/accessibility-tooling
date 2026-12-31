@@ -41,7 +41,7 @@ jobs:
       - if: matrix.runtime == 'bun'
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       # The node job tests the Node.js path, so no Bun may be found.
       - name: Check that no Bun is found
