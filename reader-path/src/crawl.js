@@ -44,7 +44,7 @@ export async function discover(start, opts = {}) {
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext(pageOptions(opts));
-    if (opts.act) await guardWrites(context, () => {});
+    if (opts.act) await guardWrites(context, () => {}, opts.allowPost);
     const page = await context.newPage();
     const idleTime = watchRequests(page);
     while (queue.length && seen.size < max) {
@@ -208,6 +208,7 @@ export async function crawl(start, opts = {}) {
   const run = {
     start: start ?? null,
     act: !!opts.act,
+    ...(opts.allowPost?.length ? { allowPost: opts.allowPost } : {}),
     ...build,
     generated: new Date().toISOString(),
     browser: kept[0]?.browser ?? null,

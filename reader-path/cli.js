@@ -41,7 +41,7 @@ if (!process.versions.bun && !token) {
 }
 
 const USAGE = 'usage: reader-path <url> [--out <dir>] [--storage-state <file>] [--ignore-https-errors]'
-  + ' [--wait-for <selector>] [--idle <ms>] [--settle <ms>] [--no-views] [--act] [--trace]\n'
+  + ' [--wait-for <selector>] [--idle <ms>] [--settle <ms>] [--no-views] [--act] [--allow-post <path>]... [--trace]\n'
   + '       reader-path crawl <url> [--out <dir>] [--max <n>] [--urls <file>] [--add <file>] [--jobs <n>] [--version-url <url>] [page options]\n'
   + '       reader-path acr <model.json>... [--base <yaml>] [--decisions <file>] --out <file.yaml>';
 
@@ -134,7 +134,11 @@ function pageOptions(values) {
   if (idle !== undefined && !(Number.isInteger(idle) && idle >= 0)) {
     throw new Error('--idle takes a whole number of milliseconds');
   }
+  const allowPost = values['allow-post'];
+  if (allowPost && !values.act) throw new Error('--allow-post needs --act: without it no write is blocked');
+  if (allowPost?.some((p) => !p.startsWith('/'))) throw new Error('--allow-post takes a path that starts with /');
   return {
+    allowPost,
     storageState: values['storage-state'],
     ignoreHTTPSErrors: values['ignore-https-errors'],
     waitFor: values['wait-for'],
@@ -181,7 +185,7 @@ async function writePage(url, values) {
 }
 
 // The options each command takes; --out is for all three.
-const PAGE_OPTIONS = ['out', 'storage-state', 'ignore-https-errors', 'wait-for', 'idle', 'settle', 'no-views', 'act', 'trace'];
+const PAGE_OPTIONS = ['out', 'storage-state', 'ignore-https-errors', 'wait-for', 'idle', 'settle', 'no-views', 'act', 'allow-post', 'trace'];
 const TAKES = {
   'the page command': PAGE_OPTIONS,
   crawl: [...PAGE_OPTIONS, 'max', 'urls', 'add', 'jobs', 'version-url'],
@@ -208,6 +212,7 @@ try {
       settle: { type: 'string' },
       'no-views': { type: 'boolean' },
       act: { type: 'boolean' },
+      'allow-post': { type: 'string', multiple: true },
       trace: { type: 'boolean' },
       max: { type: 'string' },
       urls: { type: 'string' },

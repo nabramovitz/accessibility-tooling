@@ -90,6 +90,12 @@ Windows path such as `C:\pages\page.html`.
   the page and records what follows (see "Actions"). `crawl` takes it
   too, and `run.json` records it as `act`. Without `--act` nothing is
   blocked and nothing is pressed.
+- `--allow-post <path>`: with `--act`, let a POST to this path through
+  the write guard. For a site that takes its queries as POST, where the
+  page would stay empty. `*` stands for one part of the path, for example
+  `/api/*/search`. Give the option once for each path. Name only paths
+  that read: the tool cannot know that, and a path that writes is then
+  not guarded. `run.json` lists them as `allowPost`.
 - `--trace`: write one line to stderr as each part of the read ends,
   with the UTC time first: `loaded <final url>`, `checks done <s>`, and
   with `--act` one `act <part> <s>` line for each action part (the parts
