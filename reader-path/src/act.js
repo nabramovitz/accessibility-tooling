@@ -113,6 +113,29 @@ function install() {
       }
     }
   }).observe(document, { subtree: true, childList: true, characterData: true });
+  // Movement that starts (2.3.3): transitions, keyframes and animate() calls
+  // that change place, size or turn. A colour or a fade is no movement, and
+  // under 50 ms (a common way to switch it off) nothing is seen.
+  const MOVES = /^(transform|translate|scale|rotate|left|right|top|bottom|inset|margin|width|height|(max|min)-?(width|height)|offset.)/i;
+  const moving = (a) => {
+    const e = a?.effect?.target;
+    const ms = a?.effect?.getComputedTiming().duration;
+    if (!e || !(ms >= 50)) return;
+    const prop = a.transitionProperty ? [a.transitionProperty] : a.effect.getKeyframes().flatMap((k) => Object.keys(k));
+    const what = prop.find((k) => MOVES.test(k));
+    if (what) rp.moves.push([e.tagName.toLowerCase() + (e.id ? `#${e.id}` : e.classList[0] ? `.${e.classList[0]}` : ''), what, ms / 1000]);
+  };
+  rp.moves = [];
+  for (const type of ['transitionrun', 'animationstart']) {
+    document.addEventListener(type, (ev) => moving(ev.target.getAnimations?.().find((a) => a.transitionProperty === ev.propertyName && a.animationName === ev.animationName)), true);
+  }
+  // On a busy page a short one has ended, and is no longer listed, when its
+  // start event comes: also look right after each change of the page, for
+  // the ones that wait to start.
+  new MutationObserver(() => { for (const a of document.getAnimations()) if (a.pending) moving(a); })
+    .observe(document, { subtree: true, childList: true, attributes: true });
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (...args) { const a = animate.apply(this, args); moving(a); return a; };
 }
 
 // The controls to press, in document order, one per distinct action; the
@@ -450,7 +473,7 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
   const quiet = () => ready(page, idleTime, { idle: opts.idle, idleMax: limit }, []);
   // Before a press or a key: the recorder empty, and the page's text as it is now.
   const arm = (q, skip) => page.evaluate(({ q, skip }) => {
-    Object.assign(window.__rp, { ev: [], evEl: [], cut: new Set(), adds: [], quiet: q, seen: window.__rp.flat(window.__rp.read(document.body)), skip: skip.map(window.__rp.flat) });
+    Object.assign(window.__rp, { ev: [], evEl: [], cut: new Set(), adds: [], moves: [], quiet: q, seen: window.__rp.flat(window.__rp.read(document.body)), skip: skip.map(window.__rp.flat) });
   }, { q, skip });
   const now = () => page.evaluate(state).catch(() => ({ url: page.url(), dialogs: 0, body: false, inDialog: false, active: 'unknown' }));
   // axe-core on what a control opened. The page as loaded was read before
@@ -493,6 +516,8 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
   };
 
   try {
+    // Asked for through all actions, for 2.3.3: what still moves then?
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await restart(false);
 
     // Reads with no action, on the page as loaded; then the controls with a
@@ -761,6 +786,9 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
       if (st.active !== before.active) ev('focus', `${before.active} to ${st.active}`, { from: before.active, to: st.active });
       const moved = other(before.url, st.url);
       const opened = st.dialogs > before.dialogs;
+      const [mover] = await page.evaluate(() => window.__rp?.moves ?? []).catch(() => []);
+      if (mover) propose('walk-motion-press', '2.3.3', node, mover[0], `Pressing "${c.name}" moves ${mover[0]} (${mover[1]}, ${Math.round(mover[2] * 100) / 100} s) although reduced motion is asked for (AAA)`, 'No movement under prefers-reduced-motion: reduce');
+      else ok['walk-motion-press'] = 1;
       if (moved) ev('context', `url changed to ${bare(st.url)}`, { what: 'url' });
       if (opened) ev('context', 'dialog opened', { what: 'dialog' });
       for (const p of popups) ev('context', `new window: ${bare(p.url())}`, { what: 'window' });
@@ -1121,7 +1149,7 @@ export async function actions(page, context, idleTime, opts, root, model, notes,
     if (flagged.has(rule)) addCheck(model.checks, sc, 'review', rule);
     else if (ok[rule]) addCheck(model.checks, sc, 'pass', rule);
   };
-  for (const [sc, rule] of [['2.4.3', 'walk-focus-return'], ['2.4.3', 'walk-dialog-focus'], ['2.4.3', 'walk-focus-lost'], ['3.2.1', 'walk-context-focus'],
+  for (const [sc, rule] of [['2.4.3', 'walk-focus-return'], ['2.4.3', 'walk-dialog-focus'], ['2.4.3', 'walk-focus-lost'], ['2.3.3', 'walk-motion-press'], ['3.2.1', 'walk-context-focus'],
     ['3.2.2', 'walk-context-input'], ['4.1.3', 'walk-live-missing'], ['4.1.2', 'walk-popup-role'], ['3.3.4', 'walk-write-no-confirm'], ['3.3.6', 'walk-write-no-confirm-reversal'],
     ['3.3.1', 'walk-error-no-text'], ['3.3.1', 'walk-error-unnamed'], ['3.3.3', 'walk-error-no-suggestion'], ['3.3.7', 'walk-redundant-entry'],
     ['2.4.11', 'walk-opened-cover'], ['2.4.12', 'walk-opened-cover-enhanced'], ['2.1.1', 'walk-combobox-keys'], ['2.1.4', 'walk-single-key'], ['2.2.2', 'walk-update-no-pause'], ['2.2.4', 'walk-update-no-pause-interrupt'],

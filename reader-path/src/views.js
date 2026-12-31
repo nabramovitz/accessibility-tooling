@@ -36,7 +36,7 @@ export const VIEW_LINES = {
 };
 
 // Runs in the page: the elements with an animation that runs now.
-const RUNNING = `(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => {
+export const RUNNING = `(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => {
   const t = a.effect && a.effect.target;
   if (!t) return 'an animation';
   return t.tagName.toLowerCase() + (t.id ? '#' + t.id : '') + (t.classList[0] ? '.' + t.classList[0] : '') + (a.effect.pseudoElement || '');
@@ -371,7 +371,8 @@ export async function views(page, cdp, idleTime, opts, nearestKept, root, model,
     return names.length ? ` (${names.slice(0, MAX_MOVING).join(', ')}${names.length > MAX_MOVING ? ', ...' : ''})` : '';
   };
   notes.push(`Animations running: ${before.length} in the default view${namesOf(before)}, ${still.length} with reduced motion asked${namesOf(still)}`);
-  addCheck(model.checks, '2.3.3', 'review', 'view-motion');
+  // With --act the presses decide the row (walk-motion-press).
+  if (!opts.act) addCheck(model.checks, '2.3.3', 'review', 'view-motion');
   model.views.push({ name: 'motion', ...start });
 
   // Last: it moves focus through the page again.

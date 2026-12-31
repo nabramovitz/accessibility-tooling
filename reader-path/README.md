@@ -180,8 +180,8 @@ measured in six more views, on the same load:
   (2.3.3). A run note counts the animations that run in the default
   view and those that still run, and for each names up to 10 elements,
   most animations first (`span.dot ×40`). Nothing is
-  pressed, so animation from an interaction is not checked: the row is
-  always for a person.
+  pressed in this view, so without `--act` the row is for a person. With
+  `--act` the presses decide it (`walk-motion-press`).
 - `forced`: high contrast mode (`forced-colors: active`), where the
   browser replaces the page's colours and drops its shadows. The Tab walk
   and the shots of "Focus measures" run again. A control that looks the
@@ -310,31 +310,45 @@ measures stop after 150 Tab stops, with a run note. No shot is written
 to disk. The rule ids are `focus-visible`, `focus-obscured`,
 `focus-target`, `focus-appearance` and `focus-contrast`.
 
-## Lists for a person
+## Checks that ask a person
 
-Three rows are for a person to decide, so the tool lists evidence and
-writes neither a pass nor a fail: each gets review. The lists are
-measured in the default layout, after the Tab walk and before the
-views; `--no-views` turns them off with the other measures. Each
-measure is one run note that starts with its row, for example
+Six rows need a person when the page has something to decide, and pass
+when it has not. They are measured in the default layout, after the Tab
+walk and before the views; `--no-views` turns them off with the other
+measures. What is found is a proposal (see "Proposals and decisions"),
+never a fail. The text and picture measures are run notes too, for example
 `1.4.8 line height under 1.5: 4 text blocks: p.cell ×3 (line height
-1.2), p#one (line height 1.3)`, or ends in `none`. The elements are grouped by name, the
-largest group first (up to 10 groups), each with its measured value:
-characters a line, line height, or image size.
+1.2), p#one (line height 1.3)`, or end in `none`: the elements are
+grouped by name, the largest group first (up to 10 groups), each with
+its measured value. A question about the page itself (1.4.8, 2.3.2) has
+the same key on every page, so one decision holds for all of them.
 
 - 1.4.8 Visual Presentation (AAA), for each block of text: lines over
-  80 characters, line height under 1.5, justified text. The line
+  80 characters, line height under 1.5, justified text. One question for
+  each of the three that found something. The line
   length is an estimate (the width of the box over the mean width of a
   letter in its font), for blocks with more than 80 characters of
   their own text. A line height of `normal` counts as 1.2. Line height
   and justified text count only for text on two lines or more.
 - 1.4.5 Images of Text (AA) and 1.4.9 Images of Text (No Exception)
-  (AAA): raster images more than 3 times as wide as high, often
-  banners with text, and elements with a CSS background image and no
-  text of their own.
+  (AAA): is there text in it? Asked for each raster image, canvas and
+  CSS background image (on an element with no text) of 24 × 24 px or
+  more. The run notes name raster images more than 3 times as wide as
+  high, often banners with text. SVG images are not looked at.
+- 2.3.2 Three Flashes (AAA): the picture of the window is watched for
+  1.2 s with no action. More than 6 changes in a second (three flashes
+  are six changes) is a question; a spinner is one too. What a press
+  starts is not watched.
+- 2.4.10 Section Headings (AAA): more than 1500 characters of
+  paragraphs and list items with no heading between. Text in a table, a
+  form or a navigation does not count.
+- 3.3.5 Help (AAA): a drawn field to type in that has a label and no
+  description, title or placeholder, once for each label (up to 10). A
+  search field is not asked about. Fields in a dialog are not seen.
 
 Content inside a shadow root is not measured. The rule ids are
-`list-text` (1.4.8) and `list-images` (1.4.5, 1.4.9).
+`list-text`, `list-images` (1.4.5), `list-images-enhanced` (1.4.9),
+`list-flash`, `list-headings` and `list-help`.
 
 ## Crawl: a run over a site
 
@@ -455,8 +469,9 @@ checks over the whole run, beside the axe-core rules, the Tab walk (`tab-walk`,
 2.1.2), the views (`view-narrow`, `view-zoom`, `view-spacing`,
 `view-motion`), the focus measures (`focus-visible`,
 `focus-obscured`, `focus-target`, `focus-appearance`,
-`focus-contrast`) and the lists (`list-text`,
-`list-images`): `run-title` (2.4.2: the same title on every page is a fail),
+`focus-contrast`) and the checks that
+ask a person (`list-text`, `list-images`, `list-images-enhanced`,
+`list-flash`, `list-headings`, `list-help`): `run-title` (2.4.2: the same title on every page is a fail),
 `run-navigation` (3.2.3: each navigation landmark, by name; shared
 items in a different order are a fail, items on some pages only go to
 review),
@@ -814,6 +829,7 @@ no proposal, the check is a pass for that page.
 | `walk-focus-return` | 2.4.3 | focus is not on the control after its dialog closes |
 | `walk-dialog-focus` | 2.4.3 | a dialog opens and focus stays outside it |
 | `walk-focus-lost` | 2.4.3 | focus moves to the body after a press (no new page or dialog); not when the control could not be pressed |
+| `walk-motion-press` | 2.3.3 | a press starts a transition, a keyframe animation or an `animate()` call of 50 ms or more that changes place, size or turn, although reduced motion is asked for; it is asked for through all actions (AAA) |
 | `walk-live-missing` | 4.1.3 | new text with no live region, on the same page and with no live text in the same action (a pass when live text came). Not the words of controls and of labels that came with them, and not one more row of a list |
 | `walk-popup-role` | 4.1.2 | a control with `aria-haspopup` was pressed and is expanded, but the popup it controls (or, with no `aria-controls`, any drawn element) has no role that `aria-haspopup` names (`true` is a menu) |
 | `walk-opened-cover` | 2.4.11 | a press opened content (`aria-expanded` to true, with `aria-controls`); Tab on, up to 20 stops, reaches a control outside it that does not show at all past it (the same grid as the focus measures). Escape is pressed there, twice when the first one leaves the content open (it can be for a tooltip), and the finding says whether the content closed and focus stayed (2.4.11 Note 2, informative). A warning, not a gap: the person opened the content. An opened dialog is left to the dialog checks |
