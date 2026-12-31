@@ -93,12 +93,11 @@ test('every Tab stop 44 px or more: 2.5.5 passes', async () => {
   assert.deepEqual(m.checks['2.5.5'].pass, ['focus-target']);
 });
 
-test('a skip link shown only with focus is compared; a stop scrolled out of view is not', async () => {
+test('a skip link shown only with focus is compared, and so is a stop scrolled out of its box', async () => {
   const m = await generate(fixture('focus/skip.html'));
   assert.deepEqual(gapsOf(m, '2.4.7'), []);
-  const note = m.notes.find((n) => n.startsWith('Focus not compared'));
-  assert.ok(note && note.includes('Scroll A'), String(note));
-  assert.ok(!note.includes('Skip to content'), note);
+  assert.ok(!m.notes.some((n) => n.startsWith('Focus not compared')), m.notes.join('; '));
+  assert.ok(m.checks['2.4.7'].pass.includes('focus-visible'));
 });
 
 test('views: false takes no focus measure', async () => {
@@ -126,4 +125,12 @@ test('rows that touch are compared once focus leaves them', async () => {
   const m = await generate(fixture('focus/rows.html'));
   assert.deepEqual(gapsOf(m, '2.4.7'), []);
   assert.ok(!m.notes.some((n) => n.startsWith('Focus not compared')), m.notes.join('\n'));
+});
+
+test('a stop that scrolled out of view is compared again in place, not left to a person', async () => {
+  const m = await generate(fixture('focus/far.html'));
+  assert.ok(!m.notes.some((n) => n.startsWith('Focus not compared')), m.notes.join('; '));
+  assert.ok(m.checks['2.4.7'].fail.includes('focus-visible'));
+  const bad = flat(m).filter((n) => (n.gaps || []).some((g) => g[1] === '2.4.7')).map((n) => n.name);
+  assert.deepEqual(bad, ['No ring']);
 });
