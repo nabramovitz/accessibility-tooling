@@ -207,6 +207,9 @@ const adherence = (row) => row.components?.find?.((c) => c?.name === 'web' || c?
 const level = (row) => adherence(row)?.level;
 const toolOwned = (row) => TOOL_END.test(String(adherence(row)?.notes ?? ''));
 
+// The rows of a base file that a person owns, in the chapters the tool writes.
+export const personRows = (base) => CHAPTERS.flatMap((id) => (base?.chapters?.[id]?.criteria ?? []).filter((r) => !toolOwned(r)));
+
 // The report: the base file's fields as they are, the tool's rows for
 // the nums the base does not have or has as the tool's own rows. The chapter 3 rows come from the WCAG
 // rows after this merge. Returns { report, conflicts, pending, automated }:

@@ -303,3 +303,23 @@ test('acr runs the cross-page checks within each run, not across runs', async ()
   assert.equal(row(report, AA, '3.2.3').components[0].adherence.level, 'supports');
 });
 
+
+test('--evidence: kept on the first run, and a row whose evidence changed is named on the next', async () => {
+  const f = join(tmp(), 'new', 'evidence.json');
+  const args = ['--base', fx('acr-base.yaml'), '--evidence', f];
+  const first = await acr([PASS, ...args]);
+  assert.match(first.stdout, /^0 of 1 answers rest on evidence that changed$/m);
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(f, 'utf8')).rows), ['1.4.3']);
+  const kept = readFileSync(f, 'utf8');
+  const next = await acr([FAIL, ...args]);
+  assert.match(next.stdout, /^base row 1\.4\.3: answer it again, its evidence changed: /m);
+  assert.match(next.stdout, /^1 of 1 answers rest on evidence that changed$/m);
+  assert.equal(readFileSync(f, 'utf8'), kept);
+});
+
+test('--evidence without --base, or a file that is not one, stops the command', async () => {
+  const f = join(tmp(), 'e.json');
+  await fails([PASS, '--evidence', f, '--out', join(tmp(), 'r.yaml')], 'reader-path: --evidence needs --base: it is about the answers in that file');
+  writeFileSync(f, '[]');
+  await fails([PASS, '--base', fx('acr-base.yaml'), '--evidence', f, '--out', join(tmp(), 'r.yaml')], `reader-path: not an evidence file (not version 1): ${f}`);
+});

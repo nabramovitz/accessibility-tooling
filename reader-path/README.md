@@ -130,7 +130,7 @@ written before this field existed is named with the installed version.
 Each command takes only its own options: the page command the ones
 above, `crawl` those and `--max`, `--urls`, `--add`, `--jobs` and
 `--version-url`, and `acr`
-`--out`, `--base` and `--decisions`. An option from another command stops the
+`--out`, `--base`, `--evidence` and `--decisions`. An option from another command stops the
 command with a usage error.
 
 ## Viewer
@@ -426,7 +426,7 @@ writes the report for the run.
 ## OpenACR draft
 
 ```
-bun cli.js acr <model.json>... [--base <yaml>] [--decisions <file>] --out <file.yaml>
+bun cli.js acr <model.json>... [--base <yaml> [--evidence <file>]] [--decisions <file>] --out <file.yaml>
 ```
 
 This reads the `model.json` of one or more pages (made by this
@@ -548,6 +548,18 @@ axe-core did not run, or did not check a frame.
 Without `--base`, `title`, `product.name` and `author.email` are
 placeholders to fill in.
 
+- `--evidence <file>`: what the answers in `--base` rest on, so an answer
+  given once is asked again only when there is a reason. The first run
+  writes the file: for each row a person owns, the result of every rule,
+  the proposals, and for the media rows whether a page has media. A later
+  run compares, and prints each row to answer again and why, for example
+  `base row 2.5.8: answer it again, its evidence changed: target-size was
+  pass, now fail`. That is: a rule with a worse result, or one that no
+  longer fails; a proposal that was not there; media where there was none.
+  The row is printed on every run until its level or its note changes (a
+  new date in the note is enough); then the evidence of that run is kept.
+  Keep the file beside the base file. With it, the line for a row whose
+  new evidence is only `not-evaluated` is not printed.
 - `--decisions <file>`: a person's verdicts on the proposals (below).
 
 ### Actions (`--act`)

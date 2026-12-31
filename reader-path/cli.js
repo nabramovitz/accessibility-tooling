@@ -43,7 +43,7 @@ if (!process.versions.bun && !token) {
 const USAGE = 'usage: reader-path <url> [--out <dir>] [--storage-state <file>] [--ignore-https-errors]'
   + ' [--wait-for <selector>] [--idle <ms>] [--settle <ms>] [--no-views] [--act] [--allow-post <path>]... [--not-page <text>]... [--trace]\n'
   + '       reader-path crawl <url> [--out <dir>] [--max <n>] [--urls <file>] [--add <file>] [--jobs <n>] [--version-url <url>] [page options]\n'
-  + '       reader-path acr <model.json>... [--base <yaml>] [--decisions <file>] --out <file.yaml>';
+  + '       reader-path acr <model.json>... [--base <yaml> [--evidence <file>]] [--decisions <file>] --out <file.yaml>';
 
 const usage = (text) => Object.assign(new Error(text), { usage: true });
 
@@ -79,16 +79,24 @@ function loadBase(f, yaml) {
   return base;
 }
 
-async function writeAcr(files, { base, out, decisions }) {
+async function writeAcr(files, { base, out, decisions, evidence }) {
   // Loaded here, so a run that hands over to Bun does not load them.
   const { default: yaml } = await import('js-yaml');
-  const { buildReport, dump, loadCatalog } = await import('./src/acr.js');
+  const { buildReport, dump, loadCatalog, personRows } = await import('./src/acr.js');
   const { readDecisions } = await import('./src/proposals.js');
   let decided = [];
   if (decisions) {
     let text;
     try { text = readFileSync(decisions, 'utf8'); } catch { throw new Error(`cannot read ${decisions}`); }
     try { decided = readDecisions(text); } catch (e) { throw new Error(`${e.message}: ${decisions}`); }
+  }
+  const { checkEvidence, readEvidence } = await import('./src/evidence.js');
+  let stored = {};
+  if (evidence) {
+    if (!base) throw new Error('--evidence needs --base: it is about the answers in that file');
+    let text;
+    try { text = readFileSync(evidence, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw new Error(`cannot read ${evidence}`); }
+    if (text !== undefined) try { stored = readEvidence(text); } catch (e) { throw new Error(`${e.message}: ${evidence}`); }
   }
   // A file given twice, in any spelling, is one page.
   const seen = new Set();
@@ -112,7 +120,15 @@ async function writeAcr(files, { base, out, decisions }) {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, dump(report));
   console.log(`wrote ${out}`);
-  conflicts.forEach((x) => console.log(x));
+  // With the evidence kept, a row that only a person can decide is no news.
+  conflicts.filter((x) => !evidence || !x.endsWith('new evidence: not-evaluated')).forEach((x) => console.log(x));
+  if (evidence) {
+    const { rows, changed } = checkEvidence(models, personRows(loaded), stored);
+    mkdirSync(dirname(evidence), { recursive: true });
+    writeFileSync(evidence, JSON.stringify({ version: 1, rows }, null, 1) + '\n');
+    changed.forEach((x) => console.log(x));
+    console.log(`${changed.length} of ${Object.keys(rows).length} answers rest on evidence that changed`);
+  }
   stale.forEach((d) => console.log(`stale decision (no proposal has its key): ${d.page ?? 'every page'}: ${d.key}`));
   const said = (m, start) => m.notes?.some?.((x) => String(x).startsWith(start));
   models.forEach((m, i) => {
@@ -197,7 +213,7 @@ const PAGE_OPTIONS = ['out', 'storage-state', 'ignore-https-errors', 'wait-for',
 const TAKES = {
   'the page command': PAGE_OPTIONS,
   crawl: [...PAGE_OPTIONS, 'max', 'urls', 'add', 'jobs', 'version-url'],
-  acr: ['out', 'base', 'decisions'],
+  acr: ['out', 'base', 'decisions', 'evidence'],
 };
 function onlyOptions(values, command) {
   for (const name of Object.keys(values)) {
@@ -213,6 +229,7 @@ try {
       out: { type: 'string' },
       base: { type: 'string' },
       decisions: { type: 'string' },
+      evidence: { type: 'string' },
       'storage-state': { type: 'string' },
       'ignore-https-errors': { type: 'boolean' },
       'wait-for': { type: 'string' },
