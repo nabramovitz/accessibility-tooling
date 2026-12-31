@@ -349,6 +349,29 @@ test('a select that navigates on change: a 3.2.2 proposal', async () => {
   assert.deepEqual(rules(m).filter((r) => r.startsWith('3.2')), ['3.2.2 walk-context-input']);
 });
 
+// 3.2.2: a filter that keeps its choice in the query of the address.
+const FILTER = (then) => `<h1 id=h>Orgs</h1><label><input id=c type=checkbox> Running</label>
+<script>c.onchange = () => { ${then} };</script>`;
+
+test('3.2.2: a checkbox that changes only the query of the address: no proposal, a pass', async () => {
+  const { m } = await run({ body: FILTER("history.replaceState(null, '', '?state=running')") });
+  assert.ok(action(m, 'Running').events.some((e) => e.type === 'context' && /url/.test(e.text)), 'the address change is still recorded');
+  assert.deepEqual(rules(m).filter((r) => r.startsWith('3.2')), []);
+  assert.ok(m.checks['3.2.2']?.pass?.includes('walk-context-input'), JSON.stringify(m.checks['3.2.2']));
+});
+
+for (const [what, then] of [
+  ['loads the page again', "location.search = '?state=running'"],
+  ['shows a page with another heading', "history.pushState(null, '', '?view=apps'); h.textContent = 'Apps'"],
+  ['shows a page with another title', "history.pushState(null, '', '?view=apps'); document.title = 'Apps'"],
+  ['changes the path', "history.pushState(null, '', '/apps')"],
+]) {
+  test(`3.2.2: a checkbox that ${what}: a proposal`, async () => {
+    const { m } = await run({ body: FILTER(then) });
+    assert.deepEqual(rules(m).filter((r) => r.startsWith('3.2')), ['3.2.2 walk-context-input']);
+  });
+}
+
 test('a control that opens a dialog on focus alone: a 3.2.1 proposal', async () => {
   const { m } = await run({
     body: `<button id=o onfocus="d.hidden = false">Jump</button><div id=d role=dialog aria-label=Hi hidden>Hi</div>`,
