@@ -300,6 +300,39 @@ test('4.1.3: new text beside a live message in the same action is not proposed',
   `<button id=o>Switch theme</button><span id=lab>Light</span><div role=status id=st></div>
   <script>o.onclick = () => { lab.textContent = 'Dark'; st.textContent = 'Dark mode activated'; };</script>`));
 
+test('4.1.3: the new label of a button in a row is not a status message', () => noLive(
+  `<button id=o>Sort</button><ul id=l><li>alpha <button>Next: beta</button></li><li>beta <button>Last</button></li></ul>
+  <script>o.onclick = () => { l.querySelector('button').textContent = 'Next: gamma'; };</script>`));
+
+test('4.1.3: a block of fields that a press shows is not a status message', () => noLive(
+  `<button id=o>Show filters</button><div id=f></div>
+  <script>o.onclick = () => { f.innerHTML = '<div><label for=a>Org</label><button id=a>All orgs</button><label>Size <select><option>Small</option></select></label></div>'; };</script>`));
+
+test('4.1.3: more rows of a list are not a status message', () => noLive(
+  `<button id=o>More</button><table><tbody id=t><tr><td>alpha</td><td>1</td></tr><tr><td>beta</td><td>2</td></tr></tbody></table>
+  <script>o.onclick = () => { t.insertAdjacentHTML('beforeend', '<tr><td>gamma ray</td><td>3</td></tr>'); };</script>`));
+
+// What stays a proposal: text that says how the press went.
+const statusText = async (body) => {
+  const { m } = await run({ body });
+  return (m.proposals || []).filter((p) => p.rule === 'walk-live-missing').map((p) => p.say).join();
+};
+
+test('4.1.3: a message in the only row of an emptied table is a status message', async () => {
+  assert.match(await statusText(`<button id=o>Filter</button><table><tbody id=t><tr><td>alpha</td><td>1</td></tr></tbody></table>
+    <script>o.onclick = () => { t.innerHTML = '<tr><td colspan=2>Nothing matches the filter <button>Clear</button></td></tr>'; };</script>`), /Nothing matches the filter/);
+});
+
+test('4.1.3: a state that changes in a row of a list is a status message', async () => {
+  assert.match(await statusText(`<button id=o>Stop</button><table><tbody id=t><tr><td>alpha</td><td>Running</td></tr><tr><td>beta</td><td>Running</td></tr></tbody></table>
+    <script>o.onclick = () => { t.rows[0].cells[1].textContent = 'Stopping'; };</script>`), /Stopping/);
+});
+
+test('4.1.3: an error added to the label of a field is a status message', async () => {
+  assert.match(await statusText(`<button id=o>Save</button><label id=l>Name <input></label>
+    <script>o.onclick = () => { const s = document.createElement('span'); s.textContent = 'Enter a name'; l.append(s); };</script>`), /Enter a name/);
+});
+
 test('3.3.4: signing out is not a change to the person\'s data', async () => {
   const { m } = await run({ body: `<button id=o>Sign out</button><script>o.onclick = () => fetch('/logout', { method: 'POST' });</script>` });
   assert.ok(action(m, 'Sign out').events.some((e) => e.type === 'write'));
