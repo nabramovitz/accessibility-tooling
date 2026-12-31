@@ -44,16 +44,25 @@ function pointers() {
 // column (more than a line higher), or wholly before it on the same line
 // (left in a left-to-right page), is out of order. Columns read one after
 // the other are not: the later column does not overlap the earlier one.
+// Text only for screen readers, in a box of 1 px that clips it, has no
+// place on the screen.
 function order() {
   const main = document.querySelector('main,[role=main]') || document.body;
   const rtl = getComputedStyle(main).direction === 'rtl';
   const blocks = [];
+  const clipped = (e) => {
+    for (let x = e; x && x !== main; x = x.parentElement) {
+      const b = x.getBoundingClientRect();
+      if (b.width <= 1 && b.height <= 1 && getComputedStyle(x).overflow !== 'visible') return true;
+    }
+    return false;
+  };
   for (const e of main.querySelectorAll('*')) {
     if (e.closest('[aria-hidden=true]') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
     const cs = getComputedStyle(e);
     if (cs.position === 'fixed' || cs.position === 'sticky') continue;
     const r = e.getBoundingClientRect();
-    if (!r.width || !r.height) continue;
+    if (!r.width || !r.height || clipped(e)) continue;
     blocks.push({ e, r, line: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2, text: (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60) });
   }
   const out = [];

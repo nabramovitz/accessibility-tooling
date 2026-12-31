@@ -702,7 +702,9 @@ any action:
   order. A block drawn wholly above the block before it in the same
   column (more than a line higher), or wholly before it on the same line,
   is a proposal (at most 5 a page). Columns read one after the other are
-  not: the later column does not overlap the earlier one.
+  not: the later column does not overlap the earlier one. Text only for
+  screen readers (a box of 1 px that clips it) is left out: it has no
+  place on the screen.
 - *Words (1.3.3).* A sentence of main that points by place ("on the
   right", "above", "below") or by shape or colour ("the round button",
   "the red icon") is a proposal (at most 5 a page).

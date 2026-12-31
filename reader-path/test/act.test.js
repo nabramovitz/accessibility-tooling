@@ -797,6 +797,22 @@ test('1.3.2: two paragraphs drawn in the reverse of their reading order: a propo
   assert.ok(m.proposals.find((p) => p.rule === 'walk-order').say.includes('Second in the code'));
 });
 
+const HIDDEN = 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0';
+const LINE = (inner) => `<div style="position:relative;padding-left:200px"><button>Show options</button>${inner}</div>`;
+
+test('1.3.2: a text only for screen readers has no place on the screen: no proposal, a pass', async () => {
+  for (const inner of [`<span role=status style="${HIDDEN};left:0;top:5px">Sorted by name</span>`, `<div style="${HIDDEN};left:0;top:5px"><p>Sorted by name</p></div>`]) {
+    const { m } = await run({ body: LINE(inner) });
+    assert.deepEqual(sc(m, /^1\.3\.2 /), [], inner);
+    assert.deepEqual(walkRules(m, '1.3.2'), { pass: ['walk-order'] }, inner);
+  }
+});
+
+test('1.3.2: the same text drawn before the button: a proposal', async () => {
+  const { m } = await run({ body: LINE('<span style="position:absolute;left:0;top:5px">Sorted by name</span>') });
+  assert.deepEqual(sc(m, /^1\.3\.2 /), ['1.3.2 walk-order']);
+});
+
 test('1.3.2: two columns read one after the other: no proposal, a pass', async () => {
   const { m } = await run({ body: `<div style="display:grid;grid-template-columns:1fr 1fr"><div><p>Left one</p><p>Left two</p><p>Left three</p></div><div><p>Right one</p><p>Right two</p></div></div>` });
   assert.deepEqual(sc(m, /^1\.3\.2 /), []);
